@@ -36,6 +36,12 @@ After editing files, click the reload icon on the Pixel Stash card in `chrome://
 | Shift while drawing/dragging an arrow end | Snap to 45° |
 | Enter / double-click (Crop) | Apply crop |
 | Esc (Crop) | Cancel crop |
+| Click (Text) / double-click any text | New text / edit text |
+| Esc or click outside (while typing) | Finish text |
+
+## Redaction
+
+Blur regions are **destructive in the saved PNG**: Pixelate averages each 10 px block (page pixels), and Solid paints black. A soft Gaussian blur is deliberately not offered because blurred text can sometimes be reconstructed. Regions stay movable until you save; the original capture in the extension's local storage is never modified and is purged after 24 h.
 
 ## How a capture flows
 
@@ -56,7 +62,7 @@ src/popup/                 toolbar popup (Visible Part, Selected Area, Full Page
 src/shared/capture-store.js  local IndexedDB store for captures (purged after 24 h)
 src/shared/save-settings.js  save folder + Save-as preference (shared with options page)
 src/editor/                annotation editor page (Fabric.js canvas, undo/redo, zoom, presets)
-src/editor/tools/          one module per tool: crop.js, box.js, arrow.js
+src/editor/tools/          one module per tool: crop, box, arrow, text, blur
 src/editor/save.js         full-resolution PNG export + download
 src/options/               options page (save folder, Save-as dialog)
 vendor/fabric.min.js       Fabric.js 7.4.0 UMD build, pinned (see below)
@@ -85,5 +91,6 @@ Fabric was chosen over vanilla canvas and Konva in LAB-582. Upgrading is a delib
 | LAB-587 | Crop | done |
 | LAB-588 | Box | done |
 | LAB-589 | Arrow | done |
-| LAB-590–591 | Text, blur | |
+| LAB-590 | Text | done |
+| LAB-591 | Blur / redact | done |
 | LAB-592 | Save PNG + options | done |

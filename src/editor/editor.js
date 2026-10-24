@@ -10,22 +10,23 @@
 // (LAB-592) can always render at full resolution.
 //
 // Tools live in ./tools/ and plug in via registerTool():
-//   crop LAB-587 · box LAB-588 · arrow LAB-589 (built)
-//   text LAB-590 · blur LAB-591 (still placeholders)
+//   crop LAB-587 · box LAB-588 · arrow LAB-589 · text LAB-590 · blur LAB-591
 
 import { getCapture } from '../shared/capture-store.js';
 import { History } from './history.js';
-import { COLORS, STROKES, loadSettings, saveSettings } from './settings.js';
+import { COLORS, STROKES, TEXT_BGS, BLUR_MODES, loadSettings, saveSettings } from './settings.js';
 import { saveImage } from './save.js';
 import { createBoxTool } from './tools/box.js';
 import { createArrowTool } from './tools/arrow.js';
 import { createCropTool } from './tools/crop.js';
+import { createTextTool } from './tools/text.js';
+import { createBlurTool } from './tools/blur.js';
 
 const fabric = window.fabric;
 const $ = (id) => document.getElementById(id);
 
 // Custom properties that must survive undo/redo snapshots.
-const CUSTOM_PROPS = ['psKind'];
+const CUSTOM_PROPS = ['psKind', 'psBg', 'psMode', 'psBlock'];
 
 // Zoom levels, as a multiple of the size the page appeared on screen (1 = 100%).
 const ZOOM_STEPS = [0.1, 0.25, 0.33, 0.5, 0.67, 0.75, 0.9, 1, 1.25, 1.5, 2, 3, 4];
@@ -37,6 +38,10 @@ const state = {
   tool: 'select',
   color: COLORS[0].hex,
   stroke: 'medium',
+  /** Text background pill: 'none' | 'light' | 'dark' (LAB-590). */
+  textBg: 'none',
+  /** Redaction style: 'pixelate' | 'solid' (LAB-591). */
+  blurMode: 'pixelate',
   /** Image pixels per CSS pixel on the page that was captured (2 on Retina). */
   dpr: 1,
   /** Current zoom; 1 = the size it looked on the page. */
@@ -145,6 +150,7 @@ function setTool(name) {
   state.tool = name;
   next.activate?.(ctx);
   renderToolButtons();
+  updateContextControls();
 }
 
 function renderToolButtons() {
@@ -168,6 +174,12 @@ function strokePx(id = state.stroke) {
   return Math.max(1, Math.round(preset.css * state.dpr));
 }
 
+/** Font size in image pixels for a size preset. */
+function textPx(id = state.stroke) {
+  const preset = STROKES.find((s) => s.id === id) ?? STROKES[1];
+  return Math.max(6, Math.round(preset.text * state.dpr));
+}
+
 function isText(o) {
   return /text/i.test(o.type ?? '');
 }
@@ -185,9 +197,69 @@ function applyColor(o, color = state.color) {
 }
 
 function applyStroke(o, id = state.stroke) {
-  if (o.psKind === 'blur' || isText(o)) return false;
+  if (o.psKind === 'blur') return false;
+  if (isText(o)) {
+    // Size presets double as text sizes; keep the text's top-left in place.
+    const tl = o.topLeft?.();
+    o.set('fontSize', textPx(id));
+    if (tl) o.set({ left: tl.x + (o.width * o.scaleX) / 2, top: tl.y + (o.height * o.scaleY) / 2 });
+    o.setCoords();
+    return true;
+  }
   o.set('strokeWidth', strokePx(id));
   return true;
+}
+
+function setTextBg(id) {
+  state.textBg = id;
+  renderChips();
+  saveSettings(state);
+  restyleSelection((o) => {
+    if (o.psKind !== 'text') return false;
+    o.set('psBg', id);
+    return true;
+  });
+}
+
+function setBlurMode(id) {
+  state.blurMode = id;
+  renderChips();
+  saveSettings(state);
+  restyleSelection((o) => {
+    if (o.psKind !== 'blur') return false;
+    o.set('psMode', id);
+    return true;
+  });
+}
+
+function renderChipGroup(wrapId, items, current, onPick) {
+  const wrap = $(wrapId);
+  if (!wrap.childElementCount) {
+    for (const item of items) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'chip';
+      b.setAttribute('role', 'radio');
+      b.dataset.id = item.id;
+      b.textContent = item.label.replace(/ background$/, '');
+      b.title = item.label;
+      b.addEventListener('click', () => onPick(item.id));
+      wrap.append(b);
+    }
+  }
+  for (const b of wrap.children) b.setAttribute('aria-checked', String(b.dataset.id === current));
+}
+
+function renderChips() {
+  renderChipGroup('text-bgs', TEXT_BGS, state.textBg, setTextBg);
+  renderChipGroup('blur-modes', BLUR_MODES, state.blurMode, setBlurMode);
+}
+
+/** Show the text/blur options when that tool is active or such an object is selected. */
+function updateContextControls() {
+  const kinds = new Set(canvas.getActiveObjects().map((o) => o.psKind));
+  $('ctx-text').hidden = !(state.tool === 'text' || kinds.has('text'));
+  $('ctx-blur').hidden = !(state.tool === 'blur' || kinds.has('blur'));
 }
 
 /** Restyle the current selection; one undo step for the whole change. */
@@ -245,7 +317,7 @@ function renderStrokes() {
       b.className = 'stroke';
       b.setAttribute('role', 'radio');
       b.setAttribute('aria-label', `${s.label} line`);
-      b.title = `${s.label} line`;
+      b.title = `${s.label} line · ${s.textLabel} text`;
       b.dataset.stroke = s.id;
       const bar = document.createElement('span');
       bar.style.height = `${Math.min(s.css, 6)}px`;
@@ -278,21 +350,29 @@ function syncToolbarToSelection() {
     state.color = COLORS.find((c) => c.hex.toLowerCase() === color.toLowerCase()).hex;
     renderSwatches();
   }
-  if (!isText(o) && o.psKind !== 'blur') {
-    const match = STROKES.find((s) => strokePx(s.id) === o.strokeWidth);
+  if (o.psKind !== 'blur') {
+    const match = isText(o)
+      ? STROKES.find((s) => textPx(s.id) === Math.round(o.fontSize))
+      : STROKES.find((s) => strokePx(s.id) === o.strokeWidth);
     if (match) {
       state.stroke = match.id;
       renderStrokes();
     }
   }
+  if (o.psKind === 'text' && TEXT_BGS.some((b) => b.id === o.psBg)) state.textBg = o.psBg;
+  if (o.psKind === 'blur' && BLUR_MODES.some((m) => m.id === o.psMode)) state.blurMode = o.psMode;
+  renderChips();
 }
-canvas.on('selection:created', syncToolbarToSelection);
-canvas.on('selection:updated', syncToolbarToSelection);
+canvas.on('selection:created', () => { syncToolbarToSelection(); updateContextControls(); });
+canvas.on('selection:updated', () => { syncToolbarToSelection(); updateContextControls(); });
+canvas.on('selection:cleared', updateContextControls);
 
 // ---------- undo / redo ----------
 
 // Leaving a tool that has work in progress (e.g. an unapplied crop frame) first.
 function leaveModalTool() {
+  const active = canvas.getActiveObject();
+  if (active?.isEditing) active.exitEditing(); // finish typing first (records it)
   if (state.tool === 'crop') setTool('select');
 }
 
@@ -527,6 +607,7 @@ async function init() {
   Object.assign(state, await loadSettings());
   renderSwatches();
   renderStrokes();
+  renderChips();
   renderToolButtons();
   wireToolbar();
 
@@ -586,6 +667,7 @@ const ctx = {
   zoomFit,
   setCrop,
   strokePx,
+  textPx,
   applyColor,
   applyStroke,
   deleteSelection,
@@ -596,6 +678,8 @@ window.pixelStash = ctx;
 registerTool('box', createBoxTool(ctx));
 registerTool('arrow', createArrowTool(ctx));
 registerTool('crop', createCropTool(ctx));
+registerTool('text', createTextTool(ctx));
+registerTool('blur', createBlurTool(ctx));
 
 init().catch((err) => {
   console.error(err);
