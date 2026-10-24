@@ -13,6 +13,11 @@ for (const btn of buttons) {
 
 async function capture(mode) {
   setBusy(true);
+  if (mode === 'fullpage') {
+    clearTimeout(showStatus.t);
+    statusEl.classList.remove('error');
+    statusEl.textContent = 'Capturing full page… keep this tab open';
+  }
   try {
     const res = await chrome.runtime.sendMessage({ type: 'capture', mode });
     if (res?.ok) {

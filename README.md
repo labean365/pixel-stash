@@ -47,6 +47,8 @@ Blur regions are **destructive in the saved PNG**: Pixelate averages each 10 px 
 
 1. Popup asks the service worker to capture.
 2. The service worker calls `chrome.tabs.captureVisibleTab`, stores the PNG in the extension's own IndexedDB, and opens the editor tab next to the page.
+   - **Selected Area** first injects an overlay (`src/content/area-select.js`) to drag a rectangle; the overlay removes itself, then the visible tab is captured and cropped.
+   - **Full Page** scrolls the page one screen at a time, captures each screen (max 2 per second, Chrome's limit), and stitches them. Scrollbars and, after the first screen, fixed/sticky elements (headers, chat bubbles) are hidden so they don't repeat. Your scroll position is restored afterwards. Pages taller than ~32,000 px are cut off (Chrome's canvas limit) and the editor says so.
 3. The editor loads the capture by id. Captures older than 24 hours are purged automatically.
 4. **Save** flattens the annotations onto the screenshot at full resolution and hands the PNG to `chrome.downloads`: `Downloads/PixelStash/2026-10-24_14-32_labean.org.png` by default. Folder and the Save-as dialog are set in **Options** (gear icon in the popup).
 
@@ -59,6 +61,7 @@ manifest.json
 icons/                     16/32/48/128 px toolbar + store icons
 src/background/            service worker (routes capture requests)
 src/popup/                 toolbar popup (Visible Part, Selected Area, Full Page)
+src/content/area-select.js drag-to-select overlay, injected only when you pick Selected Area
 src/shared/capture-store.js  local IndexedDB store for captures (purged after 24 h)
 src/shared/save-settings.js  save folder + Save-as preference (shared with options page)
 src/editor/                annotation editor page (Fabric.js canvas, undo/redo, zoom, presets)
@@ -85,8 +88,8 @@ Fabric was chosen over vanilla canvas and Konva in LAB-582. Upgrading is a delib
 | LAB-581 | Scaffold | done |
 | LAB-582 | Editor approach (Fabric.js) | decided |
 | LAB-583 | Capture visible part | done |
-| LAB-584 | Capture selected area | |
-| LAB-585 | Capture full page | |
+| LAB-584 | Capture selected area | done |
+| LAB-585 | Capture full page | done |
 | LAB-586 | Editor shell | done |
 | LAB-587 | Crop | done |
 | LAB-588 | Box | done |

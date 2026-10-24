@@ -652,6 +652,10 @@ async function init() {
   history.reset();
   setTool('select');
   $('save').disabled = false;
+  if (capture.truncated) {
+    // LAB-585: Chrome canvases top out around 32,000 px tall.
+    toast(`Very long page: captured the first ${Math.round(img.height / state.dpr).toLocaleString()} px`);
+  }
 }
 
 // Shared editor context for tool modules (LAB-587 to LAB-592) and debugging.
