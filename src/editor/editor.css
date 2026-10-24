@@ -162,12 +162,37 @@ button:focus-visible { outline: 2px solid var(--active); outline-offset: 1px; }
 }
 .message[hidden] { display: none; }
 
+/* ---------- crop bar ---------- */
+
+.crop-bar {
+  position: fixed;
+  left: 50%;
+  bottom: 20px;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 8px 8px 14px;
+  border-radius: 10px;
+  background: var(--bar);
+  border: 1px solid var(--bar-line);
+  box-shadow: 0 6px 24px rgba(0, 0, 0, .45);
+  z-index: 5;
+}
+.crop-bar[hidden] { display: none; }
+.crop-size { font-weight: 600; font-variant-numeric: tabular-nums; min-width: 110px; }
+.crop-hint { color: var(--muted); font-size: 12px; }
+.ghost { height: 30px; padding: 0 12px; border-radius: 7px; }
+.ghost:hover { background: var(--hover); }
+.primary.small { height: 30px; padding: 0 12px; }
+.primary:disabled { opacity: .45; }
+
 /* ---------- toast ---------- */
 
 .toast {
   position: fixed;
   left: 50%;
-  bottom: 24px;
+  bottom: 76px;
   transform: translateX(-50%);
   padding: 8px 14px;
   border-radius: 8px;

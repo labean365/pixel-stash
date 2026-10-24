@@ -33,6 +33,9 @@ After editing files, click the reload icon on the Pixel Stash card in `chrome://
 | ⌘ + scroll, or pinch | Zoom |
 | ⌘S | Save PNG |
 | Shift while drawing a box | Square |
+| Shift while drawing/dragging an arrow end | Snap to 45° |
+| Enter / double-click (Crop) | Apply crop |
+| Esc (Crop) | Cancel crop |
 
 ## How a capture flows
 
@@ -53,7 +56,7 @@ src/popup/                 toolbar popup (Visible Part, Selected Area, Full Page
 src/shared/capture-store.js  local IndexedDB store for captures (purged after 24 h)
 src/shared/save-settings.js  save folder + Save-as preference (shared with options page)
 src/editor/                annotation editor page (Fabric.js canvas, undo/redo, zoom, presets)
-src/editor/tools/          one module per drawing tool (box.js so far)
+src/editor/tools/          one module per tool: crop.js, box.js, arrow.js
 src/editor/save.js         full-resolution PNG export + download
 src/options/               options page (save folder, Save-as dialog)
 vendor/fabric.min.js       Fabric.js 7.4.0 UMD build, pinned (see below)
@@ -79,7 +82,8 @@ Fabric was chosen over vanilla canvas and Konva in LAB-582. Upgrading is a delib
 | LAB-584 | Capture selected area | |
 | LAB-585 | Capture full page | |
 | LAB-586 | Editor shell | done |
-| LAB-587 | Crop | |
+| LAB-587 | Crop | done |
 | LAB-588 | Box | done |
-| LAB-589–591 | Arrow, text, blur | |
+| LAB-589 | Arrow | done |
+| LAB-590–591 | Text, blur | |
 | LAB-592 | Save PNG + options | done |

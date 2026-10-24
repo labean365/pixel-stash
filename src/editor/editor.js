@@ -9,14 +9,17 @@
 // resolution). Zoom only changes how big that is drawn on screen, so export
 // (LAB-592) can always render at full resolution.
 //
-// Tools still to come plug in via registerTool():
-//   crop LAB-587 · box LAB-588 · arrow LAB-589 · text LAB-590 · blur LAB-591
+// Tools live in ./tools/ and plug in via registerTool():
+//   crop LAB-587 · box LAB-588 · arrow LAB-589 (built)
+//   text LAB-590 · blur LAB-591 (still placeholders)
 
 import { getCapture } from '../shared/capture-store.js';
 import { History } from './history.js';
 import { COLORS, STROKES, loadSettings, saveSettings } from './settings.js';
 import { saveImage } from './save.js';
 import { createBoxTool } from './tools/box.js';
+import { createArrowTool } from './tools/arrow.js';
+import { createCropTool } from './tools/crop.js';
 
 const fabric = window.fabric;
 const $ = (id) => document.getElementById(id);
@@ -40,8 +43,11 @@ const state = {
   zoom: 1,
   /** True while zoom should follow the window size. */
   autoFit: true,
+  /** Current image size in px (after any crop). */
   imgW: 0,
   imgH: 0,
+  /** Visible window into the original capture, in original-image px (LAB-587). */
+  crop: { x: 0, y: 0, w: 0, h: 0 },
   /** @type {import('../shared/capture-store.js').CaptureRecord | null} */
   capture: null,
 };
@@ -285,10 +291,17 @@ canvas.on('selection:updated', syncToolbarToSelection);
 
 // ---------- undo / redo ----------
 
+// Leaving a tool that has work in progress (e.g. an unapplied crop frame) first.
+function leaveModalTool() {
+  if (state.tool === 'crop') setTool('select');
+}
+
 async function undo() {
+  leaveModalTool();
   await history.undo();
 }
 async function redo() {
+  leaveModalTool();
   await history.redo();
 }
 
@@ -335,6 +348,29 @@ function zoomFit() {
   setZoom(fitZoom(), { auto: true });
 }
 
+/**
+ * Show a window into the original capture (LAB-587). `crop` is in original-image px.
+ * Annotations are not moved here; the crop tool shifts them before calling this.
+ */
+function setCrop(crop, { refit = false } = {}) {
+  const img = canvas.backgroundImage;
+  if (!img || !crop) return;
+  img.set({
+    cropX: crop.x,
+    cropY: crop.y,
+    width: crop.w,
+    height: crop.h,
+    left: crop.w / 2,
+    top: crop.h / 2,
+  });
+  img.dirty = true;
+  state.crop = { ...crop };
+  state.imgW = crop.w;
+  state.imgH = crop.h;
+  if (refit || state.autoFit) zoomFit();
+  else setZoom(state.zoom);
+}
+
 window.addEventListener('resize', () => {
   if (state.autoFit) zoomFit();
 });
@@ -356,6 +392,9 @@ document.addEventListener('keydown', (e) => {
   const active = canvas.getActiveObject();
   if (active?.isEditing) return; // typing in a text annotation
   if (e.target instanceof Element && e.target.closest('input, textarea, select, [contenteditable]')) return;
+
+  // Let the active tool handle its own keys first (e.g. Enter applies a crop).
+  if (tools[state.tool]?.onKeyDown?.(e)) return;
 
   const mod = e.metaKey || e.ctrlKey;
   const key = e.key.toLowerCase();
@@ -438,6 +477,7 @@ function detectDpr(imgWidth, viewportWidth) {
 let saving = false;
 async function save() {
   if (saving || !state.imgW) return;
+  leaveModalTool(); // an unapplied crop frame is discarded, not saved
   saving = true;
   $('save').disabled = true;
   try {
@@ -519,6 +559,11 @@ async function init() {
   // Fabric 7 positions objects by their center by default.
   img.set({ left: img.width / 2, top: img.height / 2, selectable: false, evented: false });
   canvas.backgroundImage = img;
+  state.crop = { x: 0, y: 0, w: img.width, h: img.height };
+
+  // Crop is part of undo/redo history.
+  history.getExtraState = () => state.crop;
+  history.setExtraState = (crop) => setCrop(crop ?? { x: 0, y: 0, w: img.width, h: img.height });
 
   $('message').hidden = true;
   $('canvas-wrap').hidden = false;
@@ -539,6 +584,7 @@ const ctx = {
   setTool,
   setZoom,
   zoomFit,
+  setCrop,
   strokePx,
   applyColor,
   applyStroke,
@@ -548,6 +594,8 @@ const ctx = {
 window.pixelStash = ctx;
 
 registerTool('box', createBoxTool(ctx));
+registerTool('arrow', createArrowTool(ctx));
+registerTool('crop', createCropTool(ctx));
 
 init().catch((err) => {
   console.error(err);

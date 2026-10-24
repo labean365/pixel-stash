@@ -84,6 +84,13 @@
     <p class="message" id="message">Loading capture…</p>
   </main>
 
+  <div class="crop-bar" id="crop-bar" hidden>
+    <span class="crop-size" id="crop-size"></span>
+    <span class="crop-hint">Enter to apply · Esc to cancel</span>
+    <button type="button" class="ghost" id="crop-cancel">Cancel</button>
+    <button type="button" class="primary small" id="crop-apply" disabled>Apply crop</button>
+  </div>
+
   <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 
   <script src="../../vendor/fabric.min.js"></script>
