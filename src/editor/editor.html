@@ -2,18 +2,89 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <title>Pixel Stash · Editor</title>
+  <title>Pixel Stash</title>
+  <link rel="icon" href="../../icons/icon-32.png">
   <link rel="stylesheet" href="editor.css">
 </head>
 <body>
-  <!-- Placeholder shell. Toolbar, tools and save are built in LAB-586 to LAB-592. -->
-  <header class="toolbar">
-    <span class="brand"><img src="../../icons/icon-32.png" alt="" width="18" height="18"> Pixel Stash</span>
+  <header class="toolbar" role="toolbar" aria-label="Editor tools">
+    <div class="group left">
+      <img class="logo" src="../../icons/icon-32.png" alt="" width="20" height="20">
+      <div class="source" id="source" title="">
+        <span class="source-host" id="source-host">Pixel Stash</span>
+        <span class="source-title" id="source-title"></span>
+      </div>
+    </div>
+
+    <div class="group center">
+      <div class="seg" id="tools">
+        <button type="button" class="icon" data-tool="select" title="Select (V)" aria-label="Select">
+          <svg viewBox="0 0 24 24"><path d="M5 3l14 7.5-6.2 1.7L10.5 19z"/></svg>
+        </button>
+        <button type="button" class="icon" data-tool="crop" title="Crop (C)" aria-label="Crop">
+          <svg viewBox="0 0 24 24"><path d="M6 2v14a2 2 0 0 0 2 2h14M2 6h14a2 2 0 0 1 2 2v14"/></svg>
+        </button>
+        <button type="button" class="icon" data-tool="box" title="Box (R)" aria-label="Box">
+          <svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="14" rx="1.5"/></svg>
+        </button>
+        <button type="button" class="icon" data-tool="arrow" title="Arrow (A)" aria-label="Arrow">
+          <svg viewBox="0 0 24 24"><path d="M5 19L19 5M10 5h9v9"/></svg>
+        </button>
+        <button type="button" class="icon" data-tool="text" title="Text (T)" aria-label="Text">
+          <svg viewBox="0 0 24 24"><path d="M5 6V4h14v2M12 4v16M9 20h6"/></svg>
+        </button>
+        <button type="button" class="icon" data-tool="blur" title="Blur / redact (B)" aria-label="Blur">
+          <svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="1.5"/><path d="M4 9.3h16M4 14.6h16M9.3 4v16M14.6 4v16"/></svg>
+        </button>
+      </div>
+
+      <span class="divider"></span>
+
+      <div class="swatches" id="colors" role="radiogroup" aria-label="Color"></div>
+
+      <span class="divider"></span>
+
+      <div class="seg" id="strokes" role="radiogroup" aria-label="Stroke width"></div>
+    </div>
+
+    <div class="group right">
+      <div class="seg">
+        <button type="button" class="icon" id="undo" title="Undo (⌘Z)" aria-label="Undo" disabled>
+          <svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>
+        </button>
+        <button type="button" class="icon" id="redo" title="Redo (⇧⌘Z)" aria-label="Redo" disabled>
+          <svg viewBox="0 0 24 24"><path d="M15 14l5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></svg>
+        </button>
+      </div>
+
+      <div class="zoom">
+        <button type="button" class="icon small" id="zoom-out" title="Zoom out (⌘−)" aria-label="Zoom out">
+          <svg viewBox="0 0 24 24"><path d="M6 12h12"/></svg>
+        </button>
+        <button type="button" class="zoom-label" id="zoom-label" title="Actual size (⌘0)">100%</button>
+        <button type="button" class="icon small" id="zoom-in" title="Zoom in (⌘+)" aria-label="Zoom in">
+          <svg viewBox="0 0 24 24"><path d="M12 6v12M6 12h12"/></svg>
+        </button>
+        <button type="button" class="icon small" id="zoom-fit" title="Fit to window (⌘9)" aria-label="Fit to window">
+          <svg viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg>
+        </button>
+      </div>
+
+      <button type="button" class="primary" id="save" title="Save PNG (⌘S) · coming in LAB-592" disabled>
+        <svg viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>
+        Save
+      </button>
+    </div>
   </header>
-  <main class="stage">
-    <canvas id="canvas"></canvas>
-    <p class="empty" id="empty">No capture loaded yet.</p>
+
+  <main class="stage" id="stage">
+    <div class="canvas-wrap" id="canvas-wrap" hidden>
+      <canvas id="canvas"></canvas>
+    </div>
+    <p class="message" id="message">Loading capture…</p>
   </main>
+
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 
   <script src="../../vendor/fabric.min.js"></script>
   <script src="editor.js" type="module"></script>

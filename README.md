@@ -20,6 +20,26 @@ Private screenshot capture and markup for Chrome. Replaces FireShot and Awesome 
 
 After editing files, click the reload icon on the Pixel Stash card in `chrome://extensions`.
 
+## Editor shortcuts
+
+| Keys | Action |
+|---|---|
+| V · C · R · A · T · B | Select · Crop · Box · Arrow · Text · Blur |
+| ⌘Z / ⇧⌘Z (or ⌘Y) | Undo / redo |
+| Delete or Backspace | Delete selection |
+| ⌘A | Select all annotations |
+| Esc | Deselect, back to Select tool |
+| ⌘+ / ⌘− / ⌘0 / ⌘9 | Zoom in / out / actual size / fit |
+| ⌘ + scroll, or pinch | Zoom |
+
+## How a capture flows
+
+1. Popup asks the service worker to capture.
+2. The service worker calls `chrome.tabs.captureVisibleTab`, stores the PNG in the extension's own IndexedDB, and opens the editor tab next to the page.
+3. The editor loads the capture by id. Captures older than 24 hours are purged automatically.
+
+No step uses the network.
+
 ## Layout
 
 ```
@@ -27,7 +47,8 @@ manifest.json
 icons/                     16/32/48/128 px toolbar + store icons
 src/background/            service worker (routes capture requests)
 src/popup/                 toolbar popup (Visible Part, Selected Area, Full Page)
-src/editor/                annotation editor page (Fabric.js canvas)
+src/shared/capture-store.js  local IndexedDB store for captures (purged after 24 h)
+src/editor/                annotation editor page (Fabric.js canvas, undo/redo, zoom, presets)
 vendor/fabric.min.js       Fabric.js 7.4.0 UMD build, pinned (see below)
 docs/reference/            screenshots of FireShot / Awesome Screenshot for feature reference
 docs/icon-512.png          icon source
@@ -47,9 +68,9 @@ Fabric was chosen over vanilla canvas and Konva in LAB-582. Upgrading is a delib
 |---|---|---|
 | LAB-581 | Scaffold | done |
 | LAB-582 | Editor approach (Fabric.js) | decided |
-| LAB-583 | Capture visible part | next |
+| LAB-583 | Capture visible part | done |
 | LAB-584 | Capture selected area | |
 | LAB-585 | Capture full page | |
-| LAB-586 | Editor shell | |
+| LAB-586 | Editor shell | done |
 | LAB-587–591 | Crop, box, arrow, text, blur | |
 | LAB-592 | Save PNG | |

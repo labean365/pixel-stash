@@ -1,13 +1,524 @@
-// Editor shell placeholder (LAB-586 builds the real editor).
-// For now this just proves vendored Fabric.js loads under the extension CSP.
+// Pixel Stash editor shell (LAB-586).
+//
+// Loads a capture from local IndexedDB onto a Fabric.js canvas as the
+// background image, and provides the shared editor plumbing every tool uses:
+// toolbar, tool switching, color + stroke presets, selection, delete,
+// undo/redo and zoom.
+//
+// Coordinates: canvas objects live in *image pixels* (the capture's native
+// resolution). Zoom only changes how big that is drawn on screen, so export
+// (LAB-592) can always render at full resolution.
+//
+// Tools still to come plug in via registerTool():
+//   crop LAB-587 · box LAB-588 · arrow LAB-589 · text LAB-590 · blur LAB-591
 
-const { Canvas, version } = window.fabric ?? {};
+import { getCapture } from '../shared/capture-store.js';
+import { History } from './history.js';
+import { COLORS, STROKES, loadSettings, saveSettings } from './settings.js';
 
-if (!Canvas) {
-  document.getElementById('empty').textContent = 'Fabric.js failed to load.';
-  throw new Error('Fabric.js missing');
+const fabric = window.fabric;
+const $ = (id) => document.getElementById(id);
+
+// Custom properties that must survive undo/redo snapshots.
+const CUSTOM_PROPS = ['psKind'];
+
+// Zoom levels, as a multiple of the size the page appeared on screen (1 = 100%).
+const ZOOM_STEPS = [0.1, 0.25, 0.33, 0.5, 0.67, 0.75, 0.9, 1, 1.25, 1.5, 2, 3, 4];
+const ZOOM_MIN = 0.05;
+const ZOOM_MAX = 8;
+const STAGE_PADDING = 24;
+
+const state = {
+  tool: 'select',
+  color: COLORS[0].hex,
+  stroke: 'medium',
+  /** Image pixels per CSS pixel on the page that was captured (2 on Retina). */
+  dpr: 1,
+  /** Current zoom; 1 = the size it looked on the page. */
+  zoom: 1,
+  /** True while zoom should follow the window size. */
+  autoFit: true,
+  imgW: 0,
+  imgH: 0,
+  /** @type {import('../shared/capture-store.js').CaptureRecord | null} */
+  capture: null,
+};
+
+// ---------- canvas ----------
+
+applyFabricDefaults();
+
+const canvas = new fabric.Canvas('canvas', {
+  width: 1,
+  height: 1,
+  selection: true,
+  preserveObjectStacking: true,
+  uniformScaling: false, // free resize; hold Shift to keep proportions
+  selectionColor: 'rgba(91, 70, 229, 0.12)',
+  selectionBorderColor: '#5b46e5',
+  selectionLineWidth: 1,
+});
+
+const history = new History(canvas, {
+  props: CUSTOM_PROPS,
+  onChange: updateUndoButtons,
+});
+
+function applyFabricDefaults() {
+  const interactive = fabric.InteractiveFabricObject?.ownDefaults;
+  if (interactive) {
+    Object.assign(interactive, {
+      borderColor: '#5b46e5',
+      cornerColor: '#ffffff',
+      cornerStrokeColor: '#5b46e5',
+      cornerStyle: 'circle',
+      cornerSize: 10,
+      transparentCorners: false,
+      borderScaleFactor: 1.5,
+      padding: 2,
+    });
+  }
+  const base = fabric.FabricObject?.ownDefaults;
+  if (base) {
+    Object.assign(base, {
+      strokeUniform: true, // resizing a box doesn't fatten its outline
+      objectCaching: true,
+    });
+  }
 }
 
-const canvas = new Canvas('canvas', { width: 1, height: 1, selection: true });
+// ---------- tools ----------
 
-window.pixelStash = { canvas, fabricVersion: version };
+/**
+ * @typedef {{
+ *   label: string,
+ *   key: string,
+ *   ticket?: string,
+ *   activate?: (ctx: typeof ctx) => void,
+ *   deactivate?: (ctx: typeof ctx) => void,
+ * }} Tool
+ */
+
+/** @type {Record<string, Tool>} */
+const tools = {
+  select: {
+    label: 'Select',
+    key: 'v',
+    activate() {
+      canvas.isDrawingMode = false;
+      canvas.selection = true;
+      canvas.defaultCursor = 'default';
+      canvas.forEachObject((o) => { o.selectable = true; o.evented = true; });
+    },
+  },
+  crop: { label: 'Crop', key: 'c', ticket: 'LAB-587' },
+  box: { label: 'Box', key: 'r', ticket: 'LAB-588' },
+  arrow: { label: 'Arrow', key: 'a', ticket: 'LAB-589' },
+  text: { label: 'Text', key: 't', ticket: 'LAB-590' },
+  blur: { label: 'Blur', key: 'b', ticket: 'LAB-591' },
+};
+
+/** Tool tickets call this to replace a placeholder with the real tool. */
+function registerTool(name, tool) {
+  tools[name] = { ...tools[name], ...tool, ticket: undefined };
+  renderToolButtons();
+}
+
+function setTool(name) {
+  const next = tools[name];
+  if (!next) return;
+  if (next.ticket) {
+    toast(`${next.label} is coming in ${next.ticket}`);
+    return;
+  }
+  if (state.tool === name && name !== 'select') return;
+  tools[state.tool]?.deactivate?.(ctx);
+  state.tool = name;
+  next.activate?.(ctx);
+  renderToolButtons();
+}
+
+function renderToolButtons() {
+  for (const btn of document.querySelectorAll('[data-tool]')) {
+    const tool = tools[btn.dataset.tool];
+    const pending = Boolean(tool?.ticket);
+    btn.setAttribute('aria-pressed', String(btn.dataset.tool === state.tool));
+    btn.classList.toggle('pending', pending);
+    btn.style.opacity = pending ? '0.45' : '';
+    btn.title = pending
+      ? `${tool.label} (${tool.key.toUpperCase()}) · coming in ${tool.ticket}`
+      : `${tool.label} (${tool.key.toUpperCase()})`;
+  }
+}
+
+// ---------- style presets ----------
+
+/** Stroke width in image pixels for the current preset. */
+function strokePx(id = state.stroke) {
+  const preset = STROKES.find((s) => s.id === id) ?? STROKES[1];
+  return Math.max(1, Math.round(preset.css * state.dpr));
+}
+
+function isText(o) {
+  return /text/i.test(o.type ?? '');
+}
+
+/** Apply the current color to an object the way that object expects it. */
+function applyColor(o, color = state.color) {
+  if (o.psKind === 'blur') return false;
+  if (isText(o)) {
+    o.set('fill', color);
+  } else {
+    o.set('stroke', color);
+    if (o.psKind === 'arrow') o.set('fill', color);
+  }
+  return true;
+}
+
+function applyStroke(o, id = state.stroke) {
+  if (o.psKind === 'blur' || isText(o)) return false;
+  o.set('strokeWidth', strokePx(id));
+  return true;
+}
+
+/** Restyle the current selection; one undo step for the whole change. */
+function restyleSelection(fn) {
+  const targets = canvas.getActiveObjects();
+  let changed = false;
+  for (const o of targets) changed = fn(o) || changed;
+  if (changed) {
+    canvas.requestRenderAll();
+    history.record();
+  }
+}
+
+function setColor(hex) {
+  state.color = hex;
+  renderSwatches();
+  saveSettings(state);
+  restyleSelection((o) => applyColor(o));
+}
+
+function setStroke(id) {
+  state.stroke = id;
+  renderStrokes();
+  saveSettings(state);
+  restyleSelection((o) => applyStroke(o));
+}
+
+function renderSwatches() {
+  const wrap = $('colors');
+  if (!wrap.childElementCount) {
+    for (const c of COLORS) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'swatch';
+      b.setAttribute('role', 'radio');
+      b.setAttribute('aria-label', c.label);
+      b.title = c.label;
+      b.dataset.color = c.hex;
+      b.style.background = c.hex;
+      b.addEventListener('click', () => setColor(c.hex));
+      wrap.append(b);
+    }
+  }
+  for (const b of wrap.children) {
+    b.setAttribute('aria-checked', String(b.dataset.color === state.color));
+  }
+}
+
+function renderStrokes() {
+  const wrap = $('strokes');
+  if (!wrap.childElementCount) {
+    for (const s of STROKES) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'stroke';
+      b.setAttribute('role', 'radio');
+      b.setAttribute('aria-label', `${s.label} line`);
+      b.title = `${s.label} line`;
+      b.dataset.stroke = s.id;
+      const bar = document.createElement('span');
+      bar.style.height = `${Math.min(s.css, 6)}px`;
+      b.append(bar);
+      b.addEventListener('click', () => setStroke(s.id));
+      wrap.append(b);
+    }
+  }
+  for (const b of wrap.children) {
+    b.setAttribute('aria-checked', String(b.dataset.stroke === state.stroke));
+  }
+}
+
+// ---------- selection ----------
+
+function deleteSelection() {
+  const targets = canvas.getActiveObjects();
+  if (!targets.length) return;
+  canvas.discardActiveObject();
+  canvas.remove(...targets);
+  canvas.requestRenderAll();
+}
+
+// When something is selected, reflect its color/stroke in the toolbar.
+function syncToolbarToSelection() {
+  const o = canvas.getActiveObject();
+  if (!o || o.type === 'activeselection' || o.type === 'activeSelection') return;
+  const color = isText(o) ? o.fill : o.stroke;
+  if (typeof color === 'string' && COLORS.some((c) => c.hex.toLowerCase() === color.toLowerCase())) {
+    state.color = COLORS.find((c) => c.hex.toLowerCase() === color.toLowerCase()).hex;
+    renderSwatches();
+  }
+  if (!isText(o) && o.psKind !== 'blur') {
+    const match = STROKES.find((s) => strokePx(s.id) === o.strokeWidth);
+    if (match) {
+      state.stroke = match.id;
+      renderStrokes();
+    }
+  }
+}
+canvas.on('selection:created', syncToolbarToSelection);
+canvas.on('selection:updated', syncToolbarToSelection);
+
+// ---------- undo / redo ----------
+
+async function undo() {
+  await history.undo();
+}
+async function redo() {
+  await history.redo();
+}
+
+function updateUndoButtons() {
+  $('undo').disabled = !history.canUndo;
+  $('redo').disabled = !history.canRedo;
+}
+
+// ---------- zoom ----------
+
+function setZoom(z, { auto = false } = {}) {
+  if (!state.imgW) return;
+  z = Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, z));
+  state.zoom = z;
+  state.autoFit = auto;
+  const scale = z / state.dpr; // CSS px per image px
+  canvas.setDimensions({
+    width: Math.max(1, Math.round(state.imgW * scale)),
+    height: Math.max(1, Math.round(state.imgH * scale)),
+  });
+  canvas.setZoom(scale);
+  canvas.requestRenderAll();
+  $('zoom-label').textContent = `${Math.round(z * 100)}%`;
+}
+
+/** Largest zoom (max 100%) that fits the window; tall pages fit width only. */
+function fitZoom() {
+  const stage = $('stage');
+  const availW = Math.max(100, stage.clientWidth - STAGE_PADDING * 2);
+  const availH = Math.max(100, stage.clientHeight - STAGE_PADDING * 2);
+  const zW = (availW * state.dpr) / state.imgW;
+  const zH = (availH * state.dpr) / state.imgH;
+  const isTall = state.imgH / state.imgW > 2.5;
+  return Math.min(1, isTall ? zW : Math.min(zW, zH));
+}
+
+function zoomIn() {
+  setZoom(ZOOM_STEPS.find((s) => s > state.zoom + 0.001) ?? ZOOM_MAX);
+}
+function zoomOut() {
+  setZoom([...ZOOM_STEPS].reverse().find((s) => s < state.zoom - 0.001) ?? ZOOM_MIN);
+}
+function zoomFit() {
+  setZoom(fitZoom(), { auto: true });
+}
+
+window.addEventListener('resize', () => {
+  if (state.autoFit) zoomFit();
+});
+
+// ⌘/Ctrl + scroll wheel (and trackpad pinch, which Chrome reports the same way)
+$('stage').addEventListener(
+  'wheel',
+  (e) => {
+    if (!e.ctrlKey && !e.metaKey) return;
+    e.preventDefault();
+    setZoom(state.zoom * Math.exp(-e.deltaY * 0.0025));
+  },
+  { passive: false },
+);
+
+// ---------- keyboard ----------
+
+document.addEventListener('keydown', (e) => {
+  const active = canvas.getActiveObject();
+  if (active?.isEditing) return; // typing in a text annotation
+  if (e.target instanceof Element && e.target.closest('input, textarea, select, [contenteditable]')) return;
+
+  const mod = e.metaKey || e.ctrlKey;
+  const key = e.key.toLowerCase();
+
+  if (mod) {
+    if (key === 'z') { e.preventDefault(); e.shiftKey ? redo() : undo(); return; }
+    if (key === 'y') { e.preventDefault(); redo(); return; }
+    if (key === '=' || key === '+') { e.preventDefault(); zoomIn(); return; }
+    if (key === '-' || key === '_') { e.preventDefault(); zoomOut(); return; }
+    if (key === '0') { e.preventDefault(); setZoom(1); return; }
+    if (key === '9') { e.preventDefault(); zoomFit(); return; }
+    if (key === 's') { e.preventDefault(); toast('Saving arrives in LAB-592'); return; }
+    if (key === 'a') {
+      e.preventDefault();
+      const objs = canvas.getObjects().filter((o) => o.selectable !== false);
+      if (objs.length) {
+        canvas.discardActiveObject();
+        canvas.setActiveObject(new fabric.ActiveSelection(objs, { canvas }));
+        canvas.requestRenderAll();
+      }
+      return;
+    }
+    return;
+  }
+
+  if (e.altKey) return;
+
+  if (key === 'backspace' || key === 'delete') {
+    e.preventDefault();
+    deleteSelection();
+    return;
+  }
+  if (key === 'escape') {
+    canvas.discardActiveObject();
+    canvas.requestRenderAll();
+    if (state.tool !== 'select') setTool('select');
+    return;
+  }
+  const tool = Object.entries(tools).find(([, t]) => t.key === key);
+  if (tool) setTool(tool[0]);
+});
+
+// ---------- UI helpers ----------
+
+function showMessage(text) {
+  const m = $('message');
+  m.textContent = text;
+  m.hidden = false;
+}
+
+let toastTimer;
+function toast(text) {
+  const t = $('toast');
+  t.textContent = text;
+  t.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { t.hidden = true; }, 2200);
+}
+
+function showSource(capture) {
+  let host = 'Capture';
+  try {
+    if (capture.url) host = new URL(capture.url).hostname || capture.url;
+  } catch { /* keep default */ }
+  $('source-host').textContent = host;
+  $('source-title').textContent = capture.title || '';
+  $('source').title = capture.url || '';
+  document.title = `${host} · Pixel Stash`;
+}
+
+/** Image px per CSS px of the captured page, snapped to common ratios. */
+function detectDpr(imgWidth, viewportWidth) {
+  const raw = viewportWidth ? imgWidth / viewportWidth : window.devicePixelRatio || 1;
+  if (!Number.isFinite(raw) || raw < 0.5 || raw > 4) return window.devicePixelRatio || 1;
+  return Math.round(raw * 4) / 4; // 1, 1.25, 1.5, 2, ...
+}
+
+// ---------- wiring ----------
+
+function wireToolbar() {
+  for (const btn of document.querySelectorAll('[data-tool]')) {
+    btn.addEventListener('click', () => setTool(btn.dataset.tool));
+  }
+  $('undo').addEventListener('click', undo);
+  $('redo').addEventListener('click', redo);
+  $('zoom-in').addEventListener('click', zoomIn);
+  $('zoom-out').addEventListener('click', zoomOut);
+  $('zoom-fit').addEventListener('click', zoomFit);
+  $('zoom-label').addEventListener('click', () => setZoom(1));
+}
+
+// Warn before closing a tab with annotations that haven't been saved.
+// LAB-592 clears this once the image has been saved.
+window.addEventListener('beforeunload', (e) => {
+  if (history.dirty && !ctx.saved) {
+    e.preventDefault();
+    e.returnValue = '';
+  }
+});
+
+// ---------- startup ----------
+
+async function init() {
+  Object.assign(state, await loadSettings());
+  renderSwatches();
+  renderStrokes();
+  renderToolButtons();
+  wireToolbar();
+
+  const id = new URLSearchParams(location.search).get('id');
+  if (!id) {
+    showMessage('Nothing to edit yet. Click the Pixel Stash toolbar button to take a screenshot.');
+    return;
+  }
+
+  let capture;
+  try {
+    capture = await getCapture(id);
+  } catch (err) {
+    showMessage(`Couldn't open this capture: ${err?.message || err}`);
+    return;
+  }
+  if (!capture) {
+    showMessage('This capture is no longer available. Captures are kept on this computer for 24 hours.');
+    return;
+  }
+  state.capture = capture;
+  showSource(capture);
+
+  const url = URL.createObjectURL(capture.blob);
+  const img = await fabric.FabricImage.fromURL(url);
+  state.imgW = img.width;
+  state.imgH = img.height;
+  state.dpr = detectDpr(img.width, capture.viewportWidth);
+
+  // Fabric 7 positions objects by their center by default.
+  img.set({ left: img.width / 2, top: img.height / 2, selectable: false, evented: false });
+  canvas.backgroundImage = img;
+
+  $('message').hidden = true;
+  $('canvas-wrap').hidden = false;
+  zoomFit();
+  history.reset();
+  setTool('select');
+}
+
+// Shared editor context for tool modules (LAB-587 to LAB-592) and debugging.
+const ctx = {
+  fabric,
+  canvas,
+  state,
+  history,
+  saved: false,
+  registerTool,
+  setTool,
+  setZoom,
+  zoomFit,
+  strokePx,
+  applyColor,
+  applyStroke,
+  deleteSelection,
+  toast,
+};
+window.pixelStash = ctx;
+
+init().catch((err) => {
+  console.error(err);
+  showMessage(`Something went wrong loading the editor: ${err?.message || err}`);
+});
