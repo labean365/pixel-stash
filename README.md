@@ -31,12 +31,15 @@ After editing files, click the reload icon on the Pixel Stash card in `chrome://
 | Esc | Deselect, back to Select tool |
 | ⌘+ / ⌘− / ⌘0 / ⌘9 | Zoom in / out / actual size / fit |
 | ⌘ + scroll, or pinch | Zoom |
+| ⌘S | Save PNG |
+| Shift while drawing a box | Square |
 
 ## How a capture flows
 
 1. Popup asks the service worker to capture.
 2. The service worker calls `chrome.tabs.captureVisibleTab`, stores the PNG in the extension's own IndexedDB, and opens the editor tab next to the page.
 3. The editor loads the capture by id. Captures older than 24 hours are purged automatically.
+4. **Save** flattens the annotations onto the screenshot at full resolution and hands the PNG to `chrome.downloads`: `Downloads/PixelStash/2026-10-24_14-32_labean.org.png` by default. Folder and the Save-as dialog are set in **Options** (gear icon in the popup).
 
 No step uses the network.
 
@@ -48,7 +51,11 @@ icons/                     16/32/48/128 px toolbar + store icons
 src/background/            service worker (routes capture requests)
 src/popup/                 toolbar popup (Visible Part, Selected Area, Full Page)
 src/shared/capture-store.js  local IndexedDB store for captures (purged after 24 h)
+src/shared/save-settings.js  save folder + Save-as preference (shared with options page)
 src/editor/                annotation editor page (Fabric.js canvas, undo/redo, zoom, presets)
+src/editor/tools/          one module per drawing tool (box.js so far)
+src/editor/save.js         full-resolution PNG export + download
+src/options/               options page (save folder, Save-as dialog)
 vendor/fabric.min.js       Fabric.js 7.4.0 UMD build, pinned (see below)
 docs/reference/            screenshots of FireShot / Awesome Screenshot for feature reference
 docs/icon-512.png          icon source
@@ -72,5 +79,7 @@ Fabric was chosen over vanilla canvas and Konva in LAB-582. Upgrading is a delib
 | LAB-584 | Capture selected area | |
 | LAB-585 | Capture full page | |
 | LAB-586 | Editor shell | done |
-| LAB-587–591 | Crop, box, arrow, text, blur | |
-| LAB-592 | Save PNG | |
+| LAB-587 | Crop | |
+| LAB-588 | Box | done |
+| LAB-589–591 | Arrow, text, blur | |
+| LAB-592 | Save PNG + options | done |

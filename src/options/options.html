@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Pixel Stash Options</title>
+  <link rel="stylesheet" href="options.css">
+</head>
+<body>
+  <form id="form">
+    <section>
+      <h2>Saving</h2>
+
+      <label class="field" for="folder">
+        <span class="label">Folder inside Downloads</span>
+        <span class="input-row">
+          <span class="prefix">Downloads/</span>
+          <input id="folder" name="folder" type="text" autocomplete="off" spellcheck="false" placeholder="(Downloads itself)">
+        </span>
+        <span class="hint">Example file: <code id="example"></code></span>
+      </label>
+
+      <label class="check" for="saveAs">
+        <input id="saveAs" name="saveAs" type="checkbox">
+        <span>
+          <span class="label">Ask where to save each file</span>
+          <span class="hint">Shows Chrome's Save dialog, starting in the folder above.</span>
+        </span>
+      </label>
+    </section>
+
+    <footer>
+      <span class="status" id="status" role="status" aria-live="polite"></span>
+      <button type="submit">Save options</button>
+    </footer>
+  </form>
+
+  <p class="privacy">Pixel Stash keeps everything on this computer: no accounts, no uploads, no tracking.</p>
+
+  <script src="options.js" type="module"></script>
+</body>
+</html>

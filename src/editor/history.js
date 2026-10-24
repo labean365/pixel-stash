@@ -24,6 +24,8 @@ export class History {
     this.restoring = false;
     this.pending = false;
     this.busy = false;
+    this.paused = 0;
+    this.savedSnapshot = null;
     /** @type {null | (() => any)} */
     this.getExtraState = null;
     /** @type {null | ((extra: any) => Promise<void> | void)} */
@@ -41,8 +43,15 @@ export class History {
     });
   }
 
+  /**
+   * Stop recording while a tool builds an object across many events
+   * (e.g. dragging out a box). Call resume() and then record() once done.
+   */
+  pause() { this.paused++; }
+  resume() { this.paused = Math.max(0, this.paused - 1); }
+
   schedule() {
-    if (this.restoring || this.pending) return;
+    if (this.restoring || this.pending || this.paused) return;
     this.pending = true;
     queueMicrotask(() => {
       this.pending = false;
@@ -51,7 +60,7 @@ export class History {
   }
 
   record() {
-    if (this.restoring) return;
+    if (this.restoring || this.paused) return;
     const snap = this.serialize();
     if (this.stack[this.index] === snap) return;
     this.stack.splice(this.index + 1);
@@ -65,13 +74,19 @@ export class History {
   reset() {
     this.stack = [this.serialize()];
     this.index = 0;
+    this.savedSnapshot = this.stack[0];
     this.onChange?.();
+  }
+
+  /** Remember the current state as saved (LAB-592), so closing the tab won't warn. */
+  markSaved() {
+    this.savedSnapshot = this.stack[this.index] ?? null;
   }
 
   get canUndo() { return this.index > 0 && !this.busy; }
   get canRedo() { return this.index < this.stack.length - 1 && !this.busy; }
-  /** True once anything has changed since the capture was loaded. */
-  get dirty() { return this.index > 0; }
+  /** True when the canvas differs from the capture as loaded or as last saved. */
+  get dirty() { return this.index >= 0 && this.stack[this.index] !== this.savedSnapshot; }
 
   async undo() {
     if (!this.canUndo) return;

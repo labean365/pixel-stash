@@ -25,6 +25,10 @@
     "service_worker": "src/background/service-worker.js",
     "type": "module"
   },
+  "options_ui": {
+    "page": "src/options/options.html",
+    "open_in_tab": false
+  },
   "permissions": ["activeTab", "scripting", "downloads", "storage"],
   "content_security_policy": {
     "extension_pages": "default-src 'self'; script-src 'self'; object-src 'none'; img-src 'self' data: blob:; style-src 'self'; font-src 'self'; connect-src 'self' data: blob:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"

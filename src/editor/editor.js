@@ -15,6 +15,8 @@
 import { getCapture } from '../shared/capture-store.js';
 import { History } from './history.js';
 import { COLORS, STROKES, loadSettings, saveSettings } from './settings.js';
+import { saveImage } from './save.js';
+import { createBoxTool } from './tools/box.js';
 
 const fabric = window.fabric;
 const $ = (id) => document.getElementById(id);
@@ -54,6 +56,7 @@ const canvas = new fabric.Canvas('canvas', {
   selection: true,
   preserveObjectStacking: true,
   uniformScaling: false, // free resize; hold Shift to keep proportions
+  targetFindTolerance: 6, // makes thin outlines (boxes hit-test on their stroke) easier to grab
   selectionColor: 'rgba(91, 70, 229, 0.12)',
   selectionBorderColor: '#5b46e5',
   selectionLineWidth: 1,
@@ -364,7 +367,7 @@ document.addEventListener('keydown', (e) => {
     if (key === '-' || key === '_') { e.preventDefault(); zoomOut(); return; }
     if (key === '0') { e.preventDefault(); setZoom(1); return; }
     if (key === '9') { e.preventDefault(); zoomFit(); return; }
-    if (key === 's') { e.preventDefault(); toast('Saving arrives in LAB-592'); return; }
+    if (key === 's') { e.preventDefault(); save(); return; }
     if (key === 'a') {
       e.preventDefault();
       const objs = canvas.getObjects().filter((o) => o.selectable !== false);
@@ -430,6 +433,31 @@ function detectDpr(imgWidth, viewportWidth) {
   return Math.round(raw * 4) / 4; // 1, 1.25, 1.5, 2, ...
 }
 
+// ---------- save (LAB-592) ----------
+
+let saving = false;
+async function save() {
+  if (saving || !state.imgW) return;
+  saving = true;
+  $('save').disabled = true;
+  try {
+    const path = await saveImage(ctx);
+    if (path === null) {
+      toast('Save canceled');
+      return;
+    }
+    history.markSaved();
+    const shown = path.split(/[\\/]/).slice(-2).join('/');
+    toast(`Saved ${shown}`);
+  } catch (err) {
+    console.error(err);
+    toast(`Couldn't save: ${err?.message || err}`);
+  } finally {
+    saving = false;
+    $('save').disabled = false;
+  }
+}
+
 // ---------- wiring ----------
 
 function wireToolbar() {
@@ -442,12 +470,12 @@ function wireToolbar() {
   $('zoom-out').addEventListener('click', zoomOut);
   $('zoom-fit').addEventListener('click', zoomFit);
   $('zoom-label').addEventListener('click', () => setZoom(1));
+  $('save').addEventListener('click', save);
 }
 
 // Warn before closing a tab with annotations that haven't been saved.
-// LAB-592 clears this once the image has been saved.
 window.addEventListener('beforeunload', (e) => {
-  if (history.dirty && !ctx.saved) {
+  if (history.dirty) {
     e.preventDefault();
     e.returnValue = '';
   }
@@ -497,6 +525,7 @@ async function init() {
   zoomFit();
   history.reset();
   setTool('select');
+  $('save').disabled = false;
 }
 
 // Shared editor context for tool modules (LAB-587 to LAB-592) and debugging.
@@ -505,8 +534,8 @@ const ctx = {
   canvas,
   state,
   history,
-  saved: false,
   registerTool,
+  save,
   setTool,
   setZoom,
   zoomFit,
@@ -517,6 +546,8 @@ const ctx = {
   toast,
 };
 window.pixelStash = ctx;
+
+registerTool('box', createBoxTool(ctx));
 
 init().catch((err) => {
   console.error(err);

@@ -2,6 +2,11 @@ const statusEl = document.getElementById('status');
 const defaultStatus = statusEl.textContent;
 const buttons = document.querySelectorAll('button[data-mode]');
 
+document.getElementById('options').addEventListener('click', () => {
+  chrome.runtime.openOptionsPage();
+  window.close();
+});
+
 for (const btn of buttons) {
   btn.addEventListener('click', () => capture(btn.dataset.mode));
 }
