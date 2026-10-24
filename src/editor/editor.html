@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Pixel Stash · Editor</title>
+  <link rel="stylesheet" href="editor.css">
+</head>
+<body>
+  <!-- Placeholder shell. Toolbar, tools and save are built in LAB-586 to LAB-592. -->
+  <header class="toolbar">
+    <span class="brand"><img src="../../icons/icon-32.png" alt="" width="18" height="18"> Pixel Stash</span>
+  </header>
+  <main class="stage">
+    <canvas id="canvas"></canvas>
+    <p class="empty" id="empty">No capture loaded yet.</p>
+  </main>
+
+  <script src="../../vendor/fabric.min.js"></script>
+  <script src="editor.js" type="module"></script>
+</body>
+</html>

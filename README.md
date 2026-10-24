@@ -1,0 +1,55 @@
+# Pixel Stash
+
+Private screenshot capture and markup for Chrome. Replaces FireShot and Awesome Screenshot for internal use.
+
+**Linear project:** [Pixel Stash (Chrome Extension)](https://linear.app/321enterprise/project/pixel-stash-chrome-extension-06b57ce0281b)
+
+## Principles
+
+- **Local only.** No servers, accounts, analytics or network calls. Captures go straight to disk.
+- **Minimal permissions.** `activeTab`, `scripting`, `downloads`, `storage`. No "read and change all your data on all websites."
+- **Self-updated only.** Loaded unpacked, so nobody else can push an update.
+- **Strict CSP** on extension pages: scripts from the extension only, and `connect-src` limited to `'self'`, `data:` and `blob:`, so even a bug can't phone home.
+
+## Install (load unpacked)
+
+1. Open `chrome://extensions`.
+2. Turn on **Developer mode** (top right).
+3. Click **Load unpacked** and pick this folder (the one containing `manifest.json`).
+4. Pin Pixel Stash from the puzzle-piece menu.
+
+After editing files, click the reload icon on the Pixel Stash card in `chrome://extensions`.
+
+## Layout
+
+```
+manifest.json
+icons/                     16/32/48/128 px toolbar + store icons
+src/background/            service worker (routes capture requests)
+src/popup/                 toolbar popup (Visible Part, Selected Area, Full Page)
+src/editor/                annotation editor page (Fabric.js canvas)
+vendor/fabric.min.js       Fabric.js 7.4.0 UMD build, pinned (see below)
+docs/reference/            screenshots of FireShot / Awesome Screenshot for feature reference
+docs/icon-512.png          icon source
+```
+
+## Vendored dependencies
+
+| Library | Version | File | SHA-256 | License |
+|---|---|---|---|---|
+| Fabric.js | 7.4.0 (published 2026-05-18) | `vendor/fabric.min.js` (from `dist/index.min.js`) | `d4e908b3b3654db92c08ff0f31aa6a72ba1ddeeeb43a93bc41c833e51fe37f58` | MIT, `vendor/fabric.LICENSE` |
+
+Fabric was chosen over vanilla canvas and Konva in LAB-582. Upgrading is a deliberate change: replace the file, update this table, and re-test.
+
+## Status
+
+| Ticket | Item | State |
+|---|---|---|
+| LAB-581 | Scaffold | done |
+| LAB-582 | Editor approach (Fabric.js) | decided |
+| LAB-583 | Capture visible part | next |
+| LAB-584 | Capture selected area | |
+| LAB-585 | Capture full page | |
+| LAB-586 | Editor shell | |
+| LAB-587–591 | Crop, box, arrow, text, blur | |
+| LAB-592 | Save PNG | |

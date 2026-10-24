@@ -1,0 +1,30 @@
+:root {
+  --bg: #1f1f24;
+  --bar: #2a2a31;
+  --fg: #ececf1;
+  --muted: #9a9aa6;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; }
+body {
+  margin: 0;
+  display: grid;
+  grid-template-rows: 48px 1fr;
+  background: var(--bg);
+  color: var(--fg);
+  font: 13px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+}
+.toolbar {
+  display: flex;
+  align-items: center;
+  padding: 0 16px;
+  background: var(--bar);
+}
+.brand { display: flex; align-items: center; gap: 8px; font-weight: 600; }
+.stage {
+  position: relative;
+  overflow: auto;
+  display: grid;
+  place-items: center;
+}
+.empty { position: absolute; color: var(--muted); }
