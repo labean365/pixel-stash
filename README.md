@@ -65,10 +65,10 @@ On Windows and Linux, use Ctrl wherever ⌘ appears. Press **?** in the editor (
 
 Gear icon in the popup, or **Details → Extension options** in `chrome://extensions`. Changes save as you make them.
 
-- **Folder inside Downloads** (default `PixelStash`) and whether to show Chrome's Save dialog each time
+- **Save folder** (default `PixelStash`) inside Chrome's download location, and whether to show Chrome's Save dialog each time. The `chrome.downloads` API only accepts paths relative to that location, so the base can't be changed from the extension; Options links to `chrome://settings/downloads` for that. Chrome can't report the location either, so after your first save Options shows the real folder, worked out from where that file landed (stored locally)
 - **Capture shortcuts:** shows the current keys, flags any Chrome left unassigned, and **Change…** opens `chrome://extensions/shortcuts`
 - **Editor shortcuts:** the full list (collapsible)
-- Version number and **Send feedback** link
+- Version number and **Send feedback** link (`/work/pixel-stash/?v=<version>&src=extension#feedback`; INSTALL.txt uses `src=install`)
 
 ## Redaction
 

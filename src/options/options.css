@@ -152,3 +152,6 @@ details .hint { margin-top: 10px; }
   text-align: center;
   font: 11.5px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace;
 }
+
+button.link.small { font-size: inherit; font-weight: 600; }
+#base { max-width: 160px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

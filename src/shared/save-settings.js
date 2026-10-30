@@ -31,6 +31,32 @@ export async function loadSaveSettings() {
   }
 }
 
+const LAST_KEY = 'lastSave';
+
+/**
+ * Remember Chrome's download location, worked out from a save that went to
+ * the configured folder (not a Save-as pick elsewhere). Local only.
+ */
+export async function rememberSavePath(fullPath, folder, saveAs) {
+  if (!folder && saveAs) return; // can't tell a dialog pick from the download location
+  const sep = fullPath.includes('\\') && !fullPath.includes('/') ? '\\' : '/';
+  const dir = fullPath.slice(0, fullPath.lastIndexOf(sep));
+  const tail = folder ? sep + folder.split('/').join(sep) : '';
+  if (tail && !dir.endsWith(tail)) return; // saved somewhere else via the dialog
+  const base = tail ? dir.slice(0, -tail.length) : dir;
+  try { await chrome.storage.local.set({ [LAST_KEY]: { base, sep, at: Date.now() } }); } catch { /* not important */ }
+}
+
+/** { base, sep } of Chrome's download location, if a save has told us; otherwise null. */
+export async function loadDownloadBase() {
+  try {
+    const { [LAST_KEY]: v } = await chrome.storage.local.get(LAST_KEY);
+    return v?.base ? v : null;
+  } catch {
+    return null;
+  }
+}
+
 export function storeSaveSettings({ folder, saveAs }) {
   return chrome.storage.local.set({ [KEY]: { folder: cleanFolder(folder), saveAs: Boolean(saveAs) } });
 }

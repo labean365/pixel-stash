@@ -1,6 +1,6 @@
-import { cleanFolder, loadSaveSettings, storeSaveSettings } from '../shared/save-settings.js';
+import { cleanFolder, loadSaveSettings, storeSaveSettings, loadDownloadBase } from '../shared/save-settings.js';
 import { buildFilename } from '../editor/save.js';
-import { FEEDBACK_URL, SHORTCUTS_URL } from '../shared/links.js';
+import { feedbackUrl, SHORTCUTS_URL, DOWNLOAD_SETTINGS_URL } from '../shared/links.js';
 import { renderShortcuts } from '../shared/shortcuts.js';
 
 renderShortcuts(document.getElementById('editor-list'));
@@ -81,7 +81,26 @@ window.addEventListener('focus', showShortcuts);
 // ---------- about ----------
 
 document.getElementById('version').textContent = `Pixel Stash ${chrome.runtime.getManifest().version}`;
-document.getElementById('feedback').href = FEEDBACK_URL;
+document.getElementById('feedback').href = feedbackUrl('extension');
+
+// ---------- download location ----------
+
+document.getElementById('download-settings').addEventListener('click', () => {
+  chrome.tabs.create({ url: DOWNLOAD_SETTINGS_URL });
+});
+
+// Chrome has no API to read the download location, so show it once a save
+// has told us where it is. Until then the prefix says "Downloads/".
+async function showDownloadBase() {
+  const b = await loadDownloadBase();
+  if (!b) return;
+  const name = b.base.split(b.sep).filter(Boolean).pop() || b.base;
+  const prefix = document.getElementById('base');
+  prefix.textContent = `${name}/`;
+  prefix.title = b.base;
+  document.getElementById('base-full').textContent = ` (${b.base.replace(/^\/(Users|home)\/[^/]+/, '~')})`;
+}
+showDownloadBase();
 
 async function init() {
   const s = await loadSaveSettings();

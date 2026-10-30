@@ -13,13 +13,16 @@
     </header>
 
     <label class="field" for="folder">
-      <span class="label">Folder inside Downloads</span>
+      <span class="label">Save folder</span>
       <span class="input-row">
-        <span class="prefix">Downloads/</span>
-        <input id="folder" name="folder" type="text" autocomplete="off" spellcheck="false" placeholder="(Downloads itself)">
+        <span class="prefix" id="base">Downloads/</span>
+        <input id="folder" name="folder" type="text" autocomplete="off" spellcheck="false" placeholder="(download location itself)">
       </span>
       <span class="hint">Files are named like <code id="example"></code></span>
     </label>
+    <p class="hint">The folder is inside Chrome's download location<span id="base-full"></span>.
+      Chrome only lets extensions save there; <button type="button" class="link small" id="download-settings">change it in Chrome settings</button>.
+      To save somewhere else each time, use the option below.</p>
 
     <label class="check" for="saveAs">
       <input id="saveAs" name="saveAs" type="checkbox">

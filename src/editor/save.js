@@ -2,7 +2,7 @@
 // chrome.downloads into Downloads/<folder>/<date>_<time>_<domain>.png.
 // The image goes from canvas -> Blob -> blob: URL -> disk. No network.
 
-import { loadSaveSettings } from '../shared/save-settings.js';
+import { loadSaveSettings, rememberSavePath } from '../shared/save-settings.js';
 
 const pad = (n) => String(n).padStart(2, '0');
 
@@ -112,6 +112,7 @@ export async function saveImage(ctx) {
     }
     try {
       const item = await waitForDownload(id);
+      if (item?.filename) rememberSavePath(item.filename, folder, saveAs);
       return item?.filename || name;
     } catch (err) {
       if (err?.message === 'canceled') return null;

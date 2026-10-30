@@ -56,8 +56,10 @@ dismiss it.
   When you're done:
     Copy (Cmd/Ctrl+C)  puts the image on your clipboard. Paste it into
                        Slack, email, a doc...
-    Save (Cmd/Ctrl+S)  saves a PNG to Downloads/PixelStash/ by default.
-                       Change the folder in Options (gear icon in the popup).
+    Save (Cmd/Ctrl+S)  saves a PNG to a PixelStash folder in Chrome's
+                       download location (usually Downloads). Change the
+                       folder in Options (gear icon in the popup), or turn on
+                       "Ask where to save each file" to pick any folder.
 
   Redaction is permanent in the copied or saved image: the blurred area
   is pixelated or blacked out, not just softened.
@@ -79,7 +81,7 @@ dismiss it.
 5. FEEDBACK
 -----------
   Something broken, missing or annoying? Tell me:
-    https://321enterprise.com/work/pixel-stash/#feedback
+    https://321enterprise.com/work/pixel-stash/?v={{VERSION}}&src=install#feedback
   (Also in Options > Send feedback.)
 
   Please include your Pixel Stash version and what you were capturing.
