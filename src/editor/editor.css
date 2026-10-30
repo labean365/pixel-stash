@@ -29,7 +29,8 @@ body {
 
 .toolbar {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  /* right column never shrinks below its buttons, so it can't slide under the tools */
+  grid-template-columns: minmax(0, 1fr) auto minmax(max-content, 1fr);
   align-items: center;
   gap: 16px;
   padding: 0 12px;
@@ -147,6 +148,19 @@ button:focus-visible { outline: 2px solid var(--active); outline-offset: 1px; }
   color: var(--active-fg);
   font-weight: 600;
 }
+.secondary {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 12px;
+  border-radius: 8px;
+  border: 1px solid var(--bar-line);
+  font-weight: 600;
+}
+.secondary:hover { background: var(--hover); }
+.secondary:disabled { opacity: .45; }
+.secondary svg,
 .primary svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 
 /* ---------- stage ---------- */
@@ -221,7 +235,19 @@ button:focus-visible { outline: 2px solid var(--active); outline-offset: 1px; }
 
 @media (max-width: 1100px) {
   .source-title { display: none; }
+  .secondary .label { display: none; } /* Copy becomes icon-only */
+  .secondary { padding: 0 9px; }
 }
-@media (max-width: 900px) {
+/* Narrow windows (split screen on a laptop): drop the things that have
+   keyboard equivalents, so the tools never overlap. Fits down to ~720 px. */
+@media (max-width: 960px) {
   .group.left .source { display: none; }
+  #zoom-in, #zoom-out { display: none; }      /* ⌘+ / ⌘− and pinch still work */
+  .primary#save .label { display: none; }
+  .primary#save { padding: 0 10px; }
+}
+@media (max-width: 860px) {
+  .group.left > * { display: none; }        /* keep the empty grid cell */
+  .group.right .seg { display: none; }       /* undo / redo: ⌘Z / ⇧⌘Z */
+  .toolbar { gap: 10px; }
 }

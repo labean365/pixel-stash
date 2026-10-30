@@ -42,6 +42,16 @@ export async function exportPngBlob(ctx) {
   });
 }
 
+/**
+ * LAB-594: copy the flattened PNG to the system clipboard.
+ * The Blob is handed to ClipboardItem as a promise so the write starts inside
+ * the click/keypress (Chrome requires a user gesture) while rendering finishes.
+ */
+export async function copyImage(ctx) {
+  const item = new ClipboardItem({ 'image/png': exportPngBlob(ctx) });
+  await navigator.clipboard.write([item]);
+}
+
 /** Resolve when the download finishes; reject if it's interrupted. */
 function waitForDownload(id, timeoutMs = 60_000) {
   return new Promise((resolve, reject) => {

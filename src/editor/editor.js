@@ -15,7 +15,7 @@
 import { getCapture } from '../shared/capture-store.js';
 import { History } from './history.js';
 import { COLORS, STROKES, TEXT_BGS, BLUR_MODES, loadSettings, saveSettings } from './settings.js';
-import { saveImage } from './save.js';
+import { saveImage, copyImage } from './save.js';
 import { createBoxTool } from './tools/box.js';
 import { createArrowTool } from './tools/arrow.js';
 import { createCropTool } from './tools/crop.js';
@@ -487,6 +487,7 @@ document.addEventListener('keydown', (e) => {
     if (key === '0') { e.preventDefault(); setZoom(1); return; }
     if (key === '9') { e.preventDefault(); zoomFit(); return; }
     if (key === 's') { e.preventDefault(); save(); return; }
+    if (key === 'c' && !e.shiftKey && !e.altKey) { e.preventDefault(); copy(); return; }
     if (key === 'a') {
       e.preventDefault();
       const objs = canvas.getObjects().filter((o) => o.selectable !== false);
@@ -578,6 +579,28 @@ async function save() {
   }
 }
 
+// ---------- copy to clipboard (LAB-594) ----------
+
+let copying = false;
+async function copy() {
+  if (copying || !state.imgW) return;
+  leaveModalTool(); // same as Save: an unapplied crop frame is discarded
+  copying = true;
+  $('copy').disabled = true;
+  try {
+    await copyImage(ctx);
+    // The image now lives in the clipboard, so closing the tab is safe.
+    history.markSaved();
+    toast('Copied to clipboard');
+  } catch (err) {
+    console.error(err);
+    toast(`Couldn't copy: ${err?.message || err}`);
+  } finally {
+    copying = false;
+    $('copy').disabled = false;
+  }
+}
+
 // ---------- wiring ----------
 
 function wireToolbar() {
@@ -590,6 +613,7 @@ function wireToolbar() {
   $('zoom-out').addEventListener('click', zoomOut);
   $('zoom-fit').addEventListener('click', zoomFit);
   $('zoom-label').addEventListener('click', () => setZoom(1));
+  $('copy').addEventListener('click', copy);
   $('save').addEventListener('click', save);
 }
 
@@ -651,6 +675,7 @@ async function init() {
   zoomFit();
   history.reset();
   setTool('select');
+  $('copy').disabled = false;
   $('save').disabled = false;
   if (capture.truncated) {
     // LAB-585: Chrome canvases top out around 32,000 px tall.
@@ -666,6 +691,7 @@ const ctx = {
   history,
   registerTool,
   save,
+  copy,
   setTool,
   setZoom,
   zoomFit,
