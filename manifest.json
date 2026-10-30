@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Pixel Stash",
   "short_name": "Pixel Stash",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Screenshot a page, then crop, box, arrow, label and redact it. Stays on your computer: no accounts, no uploads, no tracking.",
   "minimum_chrome_version": "116",
   "icons": {
