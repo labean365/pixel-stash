@@ -6,7 +6,7 @@ import { loadSaveSettings } from '../shared/save-settings.js';
 
 const pad = (n) => String(n).padStart(2, '0');
 
-/** e.g. 2026-10-24_14-32_labean.org.png (local time of the capture) */
+/** e.g. 2026-10-24_14-32_example.com.png: local date/time of the capture + the captured page's domain (www. dropped). */
 export function buildFilename(capture, ext = 'png') {
   const d = new Date(capture?.createdAt ?? Date.now());
   const stamp = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}_${pad(d.getHours())}-${pad(d.getMinutes())}`;

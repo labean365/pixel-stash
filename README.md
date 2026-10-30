@@ -6,7 +6,6 @@ Built to replace FireShot and Awesome Screenshot, and shared with friends as a l
 
 - **Version:** 0.2.0 (see [Changelog](#changelog))
 - **Project page:** [321enterprise.com/work/pixel-stash](https://321enterprise.com/work/pixel-stash/) · **Feedback:** [#feedback](https://321enterprise.com/work/pixel-stash/#feedback)
-- **Linear project:** [Pixel Stash (Chrome Extension)](https://linear.app/321enterprise/project/pixel-stash-chrome-extension-06b57ce0281b)
 
 ## Principles
 
@@ -53,7 +52,7 @@ On Windows and Linux, use Ctrl wherever ⌘ appears.
 | ⌘+ / ⌘− / ⌘0 / ⌘9 | Zoom in / out / actual size / fit |
 | ⌘ + scroll, or pinch | Zoom |
 | ⌘S | Save PNG |
-| ⌘C | Copy image to clipboard (paste into Slack, email, Linear) |
+| ⌘C | Copy image to clipboard (paste into Slack, email, a doc) |
 | Shift while drawing a box | Square |
 | Shift while drawing/dragging an arrow end | Snap to 45° |
 | Enter / double-click (Crop) | Apply crop |
@@ -80,7 +79,7 @@ Blur regions are **destructive in the saved PNG**: Pixelate averages each 10 px 
    - **Selected Area** first injects an overlay (`src/content/area-select.js`) to drag a rectangle; the overlay removes itself, then the visible tab is captured and cropped.
    - **Full Page** scrolls the page one screen at a time, captures each screen (max 2 per second, Chrome's limit), and stitches them. Scrollbars and, after the first screen, fixed/sticky elements (headers, chat bubbles) are hidden so they don't repeat. Your scroll position is restored afterwards. Pages taller than ~32,000 px are cut off (Chrome's canvas limit) and the editor says so.
 3. The editor loads the capture by id. Captures older than 24 hours are purged automatically.
-4. **Save** flattens the annotations onto the screenshot at full resolution and hands the PNG to `chrome.downloads`: `Downloads/PixelStash/2026-10-24_14-32_labean.org.png` by default. Folder and the Save-as dialog are set in **Options** (gear icon in the popup).
+4. **Save** flattens the annotations onto the screenshot at full resolution and hands the PNG to `chrome.downloads`: `Downloads/PixelStash/2026-10-24_14-32_example.com.png` by default: the local date and time of the capture, then the domain of the captured page (`www.` dropped; `capture` if there isn't one). If the name is taken, Chrome adds ` (1)`. Folder and the Save-as dialog are set in **Options** (gear icon in the popup).
 
 No step uses the network.
 
@@ -141,8 +140,6 @@ Fabric was chosen over vanilla canvas and Konva in LAB-582. Upgrading is a delib
 `dist/` is git-ignored. Rebuild from the tag if you need an old zip.
 
 ## Changelog
-
-Planned and in-progress work is tracked in the [Linear project](https://linear.app/321enterprise/project/pixel-stash-chrome-extension-06b57ce0281b).
 
 ### 0.2.0 (2026-10-29), first share with friends
 

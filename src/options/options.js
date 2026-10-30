@@ -7,7 +7,8 @@ const saveAs = document.getElementById('saveAs');
 const example = document.getElementById('example');
 const status = document.getElementById('status');
 
-const sample = { url: 'https://labean.org/', createdAt: Date.now() };
+// Example only: real files use the domain of the page you captured.
+const sample = { url: 'https://www.example.com/', createdAt: Date.now() };
 
 function updateExample() {
   const f = cleanFolder(folder.value);
