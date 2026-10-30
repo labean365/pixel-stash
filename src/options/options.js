@@ -1,6 +1,9 @@
 import { cleanFolder, loadSaveSettings, storeSaveSettings } from '../shared/save-settings.js';
 import { buildFilename } from '../editor/save.js';
 import { FEEDBACK_URL, SHORTCUTS_URL } from '../shared/links.js';
+import { renderShortcuts } from '../shared/shortcuts.js';
+
+renderShortcuts(document.getElementById('editor-list'));
 
 const folder = document.getElementById('folder');
 const saveAs = document.getElementById('saveAs');

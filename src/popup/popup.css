@@ -5,6 +5,7 @@
   --line: #e6e6ec;
   --hover: #f3f2ff;
   --accent: #5b46e5;
+  --field: #f6f6f9;
   color-scheme: light dark;
 }
 @media (prefers-color-scheme: dark) {
@@ -15,6 +16,7 @@
     --line: #34343c;
     --hover: #2b2840;
     --accent: #8f7dff;
+    --field: #2a2a31;
   }
 }
 
@@ -22,7 +24,7 @@
 
 body {
   margin: 0;
-  width: 260px;
+  width: 360px;
   background: var(--bg);
   color: var(--fg);
   font: 13px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
@@ -102,3 +104,54 @@ kbd {
   font-size: 11px;
 }
 .status.error { color: #d93f3f; }
+
+.more { border-top: 1px solid var(--line); }
+.more > summary {
+  list-style: none;
+  display: flex; align-items: center; gap: 6px;
+  padding: 9px 14px;
+  color: var(--muted);
+  font-size: 12px; font-weight: 600;
+  cursor: pointer;
+}
+.more > summary::-webkit-details-marker { display: none; }
+.more > summary::before { content: '▸'; font-size: 10px; transition: transform .15s; }
+.more[open] > summary::before { transform: rotate(90deg); }
+.more > summary:hover { color: var(--fg); }
+.more #editor-list { padding: 0 14px 12px; font-size: 12px; }
+.more .sc-tools dl { grid-template-columns: repeat(3, 1fr); }
+
+/* ---------- shortcut list (shared/shortcuts.js) ---------- */
+.shortcut-list { display: grid; gap: 12px; }
+.sc-title { margin-bottom: 4px; color: var(--muted); font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; }
+.shortcut-list dl { display: grid; gap: 3px; margin: 0; }
+.shortcut-list dl > div { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.shortcut-list dt { margin: 0; }
+.shortcut-list dd { margin: 0; display: flex; gap: 4px; flex: none; }
+.sc-tools dl { grid-template-columns: repeat(3, 1fr); column-gap: 14px; }
+.sc-tools dl > div { justify-content: flex-start; }
+.sc-tools dd { order: -1; } /* key first, then the tool name */
+.shortcut-list kbd {
+  display: inline-block;
+  min-width: 22px;
+  padding: 1px 6px;
+  border: 1px solid var(--line);
+  border-bottom-width: 2px;
+  border-radius: 5px;
+  background: var(--field);
+  color: var(--fg);
+  text-align: center;
+  font: 11.5px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+/* Compact two-column layout so the open list stays under Chrome's 600 px popup limit */
+.more .shortcut-list { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px 16px; }
+.more .sc-tools { grid-column: 1 / -1; }
+.more .sc-tools dl { grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: 10px; row-gap: 3px; }
+.more .shortcut-list dl > div { min-width: 0; }
+.more .sc-tools dl > div { gap: 4px; }
+.more .sc-title { margin-bottom: 2px; font-size: 10px; }
+.more .shortcut-list dl { gap: 1px; }
+.more .shortcut-list dl > div { gap: 6px; }
+.more .shortcut-list dt { font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.more .shortcut-list kbd { min-width: 18px; padding: 0 4px; font-size: 10.5px; line-height: 1.45; }

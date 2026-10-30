@@ -79,6 +79,9 @@
         <button type="button" class="icon small" id="zoom-fit" title="Fit to window (⌘9)" aria-label="Fit to window">
           <svg viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg>
         </button>
+        <button type="button" class="icon small" id="help" title="Keyboard shortcuts (?)" aria-label="Keyboard shortcuts" aria-haspopup="dialog">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.2-2.4 3.6M12 17h.01"/></svg>
+        </button>
       </div>
 
       <button type="button" class="secondary" id="copy" title="Copy image (⌘C)" aria-label="Copy image" disabled>
@@ -104,6 +107,19 @@
     <span class="crop-hint">Enter to apply · Esc to cancel</span>
     <button type="button" class="ghost" id="crop-cancel">Cancel</button>
     <button type="button" class="primary small" id="crop-apply" disabled>Apply crop</button>
+  </div>
+
+  <div class="help-backdrop" id="help-sheet" hidden>
+    <div class="help-sheet" role="dialog" aria-modal="true" aria-labelledby="help-title">
+      <header>
+        <h2 id="help-title">Keyboard shortcuts</h2>
+        <button type="button" class="icon small" id="help-close" aria-label="Close" title="Close (Esc)">
+          <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+      </header>
+      <div id="help-list"></div>
+      <p class="help-foot" id="help-capture"></p>
+    </div>
   </div>
 
   <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>

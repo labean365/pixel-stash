@@ -50,6 +50,8 @@ dismiss it.
 
   The editor opens in a new tab. Tools: Select (V), Crop (C), Box (R),
   Arrow (A), Text (T), Blur/redact (B). Undo with Cmd/Ctrl+Z.
+  Press ? in the editor to see every shortcut. They're also in the
+  popup (Editor shortcuts) and in Options.
 
   When you're done:
     Copy (Cmd/Ctrl+C)  puts the image on your clipboard. Paste it into

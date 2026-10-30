@@ -233,6 +233,58 @@ button:focus-visible { outline: 2px solid var(--active); outline-offset: 1px; }
 }
 .toast[hidden] { display: none; }
 
+/* ---------- keyboard shortcuts sheet ---------- */
+:root { --field: #34343c; --line: #4a4a55; }
+.help-backdrop {
+  position: fixed; inset: 0; z-index: 20;
+  display: grid; place-items: center;
+  padding: 20px;
+  background: rgba(0, 0, 0, .45);
+}
+.help-backdrop[hidden] { display: none; }
+.help-sheet {
+  width: min(560px, 100%);
+  max-height: calc(100vh - 40px);
+  overflow: auto;
+  padding: 16px 20px 18px;
+  border-radius: 14px;
+  background: var(--bar);
+  border: 1px solid var(--bar-line);
+  box-shadow: 0 16px 60px rgba(0, 0, 0, .55);
+}
+.help-sheet header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+.help-sheet h2 { margin: 0; font-size: 15px; }
+.help-sheet #help-list { columns: 2 230px; column-gap: 28px; }
+.help-sheet .shortcut-list { display: block; }
+.help-sheet .sc-group { break-inside: avoid; margin-bottom: 14px; }
+.help-sheet .sc-tools { column-span: all; }
+.help-sheet .sc-tools dl { grid-template-columns: repeat(6, auto); justify-content: start; column-gap: 18px; }
+.help-foot { margin: 4px 0 0; color: var(--muted); font-size: 12px; }
+
+/* ---------- shortcut list (shared/shortcuts.js) ---------- */
+.shortcut-list { display: grid; gap: 12px; }
+.sc-title { margin-bottom: 4px; color: var(--muted); font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; }
+.shortcut-list dl { display: grid; gap: 3px; margin: 0; }
+.shortcut-list dl > div { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.shortcut-list dt { margin: 0; }
+.shortcut-list dd { margin: 0; display: flex; gap: 4px; flex: none; }
+.sc-tools dl { grid-template-columns: repeat(3, 1fr); column-gap: 14px; }
+.sc-tools dl > div { justify-content: flex-start; }
+.sc-tools dd { order: -1; } /* key first, then the tool name */
+.shortcut-list kbd {
+  display: inline-block;
+  min-width: 22px;
+  padding: 1px 6px;
+  border: 1px solid var(--line);
+  border-bottom-width: 2px;
+  border-radius: 5px;
+  background: var(--field);
+  color: var(--fg);
+  text-align: center;
+  font: 11.5px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+
 /* Copy / Save confirmation: centered, large, fades out on its own */
 .confirm {
   position: fixed;
@@ -295,4 +347,7 @@ button:focus-visible { outline: 2px solid var(--active); outline-offset: 1px; }
   .group.left > * { display: none; }        /* keep the empty grid cell */
   .group.right .seg { display: none; }       /* undo / redo: ⌘Z / ⇧⌘Z */
   .toolbar { gap: 10px; }
+}
+@media (max-width: 780px) {
+  #zoom-fit { display: none; }               /* ⌘9 */
 }

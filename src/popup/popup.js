@@ -1,4 +1,14 @@
+import { renderShortcuts } from '../shared/shortcuts.js';
+
 const statusEl = document.getElementById('status');
+
+// Editor shortcuts: collapsible, remembers whether you left it open.
+const more = document.getElementById('more');
+renderShortcuts(document.getElementById('editor-list'));
+try { more.open = localStorage.getItem('popup.shortcutsOpen') === '1'; } catch { /* ignore */ }
+more.addEventListener('toggle', () => {
+  try { localStorage.setItem('popup.shortcutsOpen', more.open ? '1' : '0'); } catch { /* ignore */ }
+});
 const defaultStatus = statusEl.textContent;
 const buttons = document.querySelectorAll('button[data-mode]');
 

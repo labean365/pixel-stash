@@ -40,7 +40,7 @@ The same three captures are in the right-click menu under **Pixel Stash**. If a 
 
 ## Editor shortcuts
 
-On Windows and Linux, use Ctrl wherever ⌘ appears.
+On Windows and Linux, use Ctrl wherever ⌘ appears. Press **?** in the editor (or click the **?** button) for this list. It's also in Options and under **Editor shortcuts** in the popup, all rendered from `src/shared/shortcuts.js`.
 
 | Keys | Action |
 |---|---|
@@ -53,6 +53,7 @@ On Windows and Linux, use Ctrl wherever ⌘ appears.
 | ⌘ + scroll, or pinch | Zoom |
 | ⌘S | Save PNG |
 | ⌘C | Copy image to clipboard (paste into Slack, email, a doc) |
+| ? | Show keyboard shortcuts |
 | Shift while drawing a box | Square |
 | Shift while drawing/dragging an arrow end | Snap to 45° |
 | Enter / double-click (Crop) | Apply crop |
@@ -66,6 +67,7 @@ Gear icon in the popup, or **Details → Extension options** in `chrome://extens
 
 - **Folder inside Downloads** (default `PixelStash`) and whether to show Chrome's Save dialog each time
 - **Capture shortcuts:** shows the current keys, flags any Chrome left unassigned, and **Change…** opens `chrome://extensions/shortcuts`
+- **Editor shortcuts:** the full list (collapsible)
 - Version number and **Send feedback** link
 
 ## Redaction
@@ -113,6 +115,7 @@ src/content/area-select.js drag-to-select overlay, injected only when you pick S
 src/shared/capture-store.js  local IndexedDB store for captures (purged after 24 h)
 src/shared/save-settings.js  save folder + Save-as preference (shared with options page)
 src/shared/links.js        feedback + shortcuts URLs (opened only when clicked)
+src/shared/shortcuts.js    editor shortcut list, shown in the editor (?), Options and popup
 src/editor/                annotation editor page (Fabric.js canvas, undo/redo, zoom, presets)
 src/editor/tools/          one module per tool: crop, box, arrow, text, blur
 src/editor/save.js         full-resolution PNG export + download
@@ -148,6 +151,7 @@ Fabric was chosen over vanilla canvas and Konva in LAB-582. Upgrading is a delib
 - Big centered confirmation for Copy and Save; clearer extension description (LAB-643)
 - **Options:** saves as you change, capture shortcuts section, version and feedback link; fixed the dialog pulsing between two sizes (LAB-643)
 - Popup shows the current shortcut next to each capture mode (LAB-643)
+- All editor shortcuts shown in the editor (? key or button), Options and a collapsible popup section (LAB-645)
 - Editor toolbar fits windows down to 720 px wide (LAB-594)
 - `INSTALL.txt` and `scripts/package.sh` for release zips (LAB-642)
 

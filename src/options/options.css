@@ -29,7 +29,11 @@
    width, which changes the wrap, which changes the height, and Chrome keeps
    resizing: the dialog pulsed between 440x523 and 455x541. A fixed width and
    no scrollbars give Chrome one stable size to measure. */
-html { overflow: hidden; }
+/* Never a horizontal scrollbar. Vertical scrolling only kicks in if the
+   window is too short for the dialog; scrollbar-gutter reserves its space
+   up front so a scrollbar appearing can't change the width (and restart
+   the resize loop). */
+html { overflow-x: hidden; overflow-y: auto; scrollbar-gutter: stable; }
 
 body {
   margin: 0;
@@ -117,3 +121,34 @@ button.link:hover, a:hover { text-decoration: underline; }
 
 footer { padding-top: 12px; display: grid; gap: 4px; }
 .privacy, .about { margin: 0; color: var(--muted); font-size: 11.5px; }
+
+details > summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 6px; }
+details > summary::-webkit-details-marker { display: none; }
+details > summary::before { content: '▸'; color: var(--muted); font-size: 11px; transition: transform .15s; }
+details[open] > summary::before { transform: rotate(90deg); }
+details[open] > summary { margin-bottom: 12px; }
+details .hint { margin-top: 10px; }
+.hint kbd { padding: 0 5px; border: 1px solid var(--line); border-radius: 4px; font: 11px ui-monospace, SFMono-Regular, Menlo, monospace; }
+
+/* ---------- shortcut list (shared/shortcuts.js) ---------- */
+.shortcut-list { display: grid; gap: 12px; }
+.sc-title { margin-bottom: 4px; color: var(--muted); font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; }
+.shortcut-list dl { display: grid; gap: 3px; margin: 0; }
+.shortcut-list dl > div { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.shortcut-list dt { margin: 0; }
+.shortcut-list dd { margin: 0; display: flex; gap: 4px; flex: none; }
+.sc-tools dl { grid-template-columns: repeat(3, 1fr); column-gap: 14px; }
+.sc-tools dl > div { justify-content: flex-start; }
+.sc-tools dd { order: -1; } /* key first, then the tool name */
+.shortcut-list kbd {
+  display: inline-block;
+  min-width: 22px;
+  padding: 1px 6px;
+  border: 1px solid var(--line);
+  border-bottom-width: 2px;
+  border-radius: 5px;
+  background: var(--field);
+  color: var(--fg);
+  text-align: center;
+  font: 11.5px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace;
+}

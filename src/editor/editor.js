@@ -16,6 +16,7 @@ import { getCapture } from '../shared/capture-store.js';
 import { History } from './history.js';
 import { COLORS, STROKES, TEXT_BGS, BLUR_MODES, loadSettings, saveSettings } from './settings.js';
 import { saveImage, copyImage } from './save.js';
+import { renderShortcuts, formatKeys } from '../shared/shortcuts.js';
 import { createBoxTool } from './tools/box.js';
 import { createArrowTool } from './tools/arrow.js';
 import { createCropTool } from './tools/crop.js';
@@ -468,7 +469,26 @@ $('stage').addEventListener(
 
 // ---------- keyboard ----------
 
+// ---------- keyboard shortcuts sheet ----------
+
+function helpOpen() { return !$('help-sheet').hidden; }
+function toggleHelp(show = !helpOpen()) {
+  $('help-sheet').hidden = !show;
+  if (show) $('help-close').focus();
+  else $('help').focus();
+}
+renderShortcuts($('help-list'));
+chrome.commands.getAll().then((cmds) => {
+  const k = Object.fromEntries(cmds.map((c) => [c.name, c.shortcut || 'not set']));
+  $('help-capture').textContent = `Capture: full page ${k['capture-fullpage']} · visible ${k['capture-visible']} · area ${k['capture-area']}. Change them in Options.`;
+}).catch(() => {});
+$('help-sheet').addEventListener('click', (e) => { if (e.target === $('help-sheet')) toggleHelp(false); });
+
 document.addEventListener('keydown', (e) => {
+  if (helpOpen()) {
+    if (e.key === 'Escape' || e.key === '?') { e.preventDefault(); toggleHelp(false); }
+    return; // the sheet is modal: no tool keys while it's open
+  }
   const active = canvas.getActiveObject();
   if (active?.isEditing) return; // typing in a text annotation
   if (e.target instanceof Element && e.target.closest('input, textarea, select, [contenteditable]')) return;
@@ -506,6 +526,11 @@ document.addEventListener('keydown', (e) => {
   if (key === 'backspace' || key === 'delete') {
     e.preventDefault();
     deleteSelection();
+    return;
+  }
+  if (e.key === '?') {
+    e.preventDefault();
+    toggleHelp(true);
     return;
   }
   if (key === 'escape') {
@@ -631,6 +656,8 @@ function wireToolbar() {
   $('zoom-fit').addEventListener('click', zoomFit);
   $('zoom-label').addEventListener('click', () => setZoom(1));
   $('copy').addEventListener('click', copy);
+  $('help').addEventListener('click', () => toggleHelp());
+  $('help-close').addEventListener('click', () => toggleHelp(false));
   $('save').addEventListener('click', save);
 }
 
