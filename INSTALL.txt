@@ -1,0 +1,88 @@
+PIXEL STASH {{VERSION}}
+Private screenshot capture and markup for Chrome.
+
+Capture a page (visible part, a selected area, or the full page), then
+crop, box, arrow, label and redact it. Copy the result or save it as a PNG.
+
+Everything stays on your computer: no accounts, no uploads, no tracking.
+Pixel Stash makes no network requests.
+
+
+1. PUT THE FOLDER SOMEWHERE PERMANENT
+-------------------------------------
+Chrome runs Pixel Stash straight from this folder, so it has to stay put.
+
+  - Unzip, then move the "pixel-stash" folder somewhere you won't clean up,
+    for example:
+      Mac:      your home folder > Applications > pixel-stash
+      Windows:  Documents\Chrome Extensions\pixel-stash
+  - Don't leave it in Downloads or on the Desktop.
+  - If you later move, rename or delete the folder, Chrome turns the
+    extension off and your Pixel Stash settings are reset.
+
+
+2. INSTALL
+----------
+  1. In Chrome, go to:  chrome://extensions
+  2. Turn on "Developer mode" (switch in the top-right corner).
+  3. Click "Load unpacked" and choose the pixel-stash folder
+     (the one that contains manifest.json).
+  4. Click the puzzle-piece icon in Chrome's toolbar and pin Pixel Stash.
+
+Chrome may occasionally remind you that a developer-mode extension is
+installed. That's expected for extensions installed this way; you can
+dismiss it.
+
+
+3. USE IT
+---------
+  Click the Pixel Stash icon and choose Visible Part, Selected Area or
+  Full Page. Or right-click any page > Pixel Stash, or use a shortcut:
+
+                     Mac      Windows / Linux
+    Full page        ⇧⌘1      Ctrl+Shift+1
+    Visible part     ⇧⌘2      Ctrl+Shift+2
+    Selected area    ⇧⌘6      Ctrl+Shift+6
+
+  If a shortcut doesn't work, another extension probably uses it already.
+  Set your own at  chrome://extensions/shortcuts  (or in Pixel Stash's
+  Options > Capture shortcuts > Change...).
+
+  The editor opens in a new tab. Tools: Select (V), Crop (C), Box (R),
+  Arrow (A), Text (T), Blur/redact (B). Undo with Cmd/Ctrl+Z.
+
+  When you're done:
+    Copy (Cmd/Ctrl+C)  puts the image on your clipboard. Paste it into
+                       Slack, email, a doc...
+    Save (Cmd/Ctrl+S)  saves a PNG to Downloads/PixelStash/ by default.
+                       Change the folder in Options (gear icon in the popup).
+
+  Redaction is permanent in the copied or saved image: the blurred area
+  is pixelated or blacked out, not just softened.
+
+  Pixel Stash can't capture Chrome's own pages (chrome://...) or the
+  Chrome Web Store. Chrome doesn't allow it.
+
+
+4. UPDATING TO A NEW VERSION
+---------------------------
+  1. Unzip the new version.
+  2. Replace everything inside your existing pixel-stash folder with the
+     new files. Keep the same folder, so your settings stay.
+  3. Go to chrome://extensions and click the reload arrow on Pixel Stash.
+
+  You can check your version at the bottom of Pixel Stash's Options.
+
+
+5. FEEDBACK
+-----------
+  Something broken, missing or annoying? Tell me:
+    https://321enterprise.com/work/pixel-stash/#feedback
+  (Also in Options > Send feedback.)
+
+  Please include your Pixel Stash version and what you were capturing.
+
+
+6. UNINSTALL
+------------
+  chrome://extensions > Pixel Stash > Remove, then delete the folder.

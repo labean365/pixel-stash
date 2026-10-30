@@ -1,8 +1,12 @@
 # Pixel Stash
 
-Private screenshot capture and markup for Chrome. Replaces FireShot and Awesome Screenshot for internal use.
+Private screenshot capture and markup for Chrome. Capture the visible part, a selected area or the full page, then crop, box, arrow, label and redact it. Copy it or save a PNG. Nothing leaves your computer.
 
-**Linear project:** [Pixel Stash (Chrome Extension)](https://linear.app/321enterprise/project/pixel-stash-chrome-extension-06b57ce0281b)
+Built to replace FireShot and Awesome Screenshot, and shared with friends as a load-unpacked zip (no Web Store, no auto-update).
+
+- **Version:** 0.2.0 (see [Changelog](#changelog))
+- **Project page:** [321enterprise.com/work/pixel-stash](https://321enterprise.com/work/pixel-stash/) · **Feedback:** [#feedback](https://321enterprise.com/work/pixel-stash/#feedback)
+- **Linear project:** [Pixel Stash (Chrome Extension)](https://linear.app/321enterprise/project/pixel-stash-chrome-extension-06b57ce0281b)
 
 ## Principles
 
@@ -11,14 +15,17 @@ Private screenshot capture and markup for Chrome. Replaces FireShot and Awesome 
 - **Self-updated only.** Loaded unpacked, so nobody else can push an update.
 - **Strict CSP** on extension pages: scripts from the extension only, and `connect-src` limited to `'self'`, `data:` and `blob:`, so even a bug can't phone home.
 
-## Install (load unpacked)
+## Install
 
-1. Open `chrome://extensions`.
-2. Turn on **Developer mode** (top right).
-3. Click **Load unpacked** and pick this folder (the one containing `manifest.json`).
-4. Pin Pixel Stash from the puzzle-piece menu.
+**From a release zip (friends):** unzip `pixel-stash-<version>.zip`, move the `pixel-stash` folder somewhere permanent, then follow `INSTALL.txt` inside it. Chrome runs the extension from that folder, so moving or deleting it turns the extension off and resets its settings.
 
-After editing files, click the reload icon on the Pixel Stash card in `chrome://extensions`.
+**From this repo (development):**
+
+1. Open `chrome://extensions` and turn on **Developer mode** (top right).
+2. Click **Load unpacked** and pick this folder (the one containing `manifest.json`).
+3. Pin Pixel Stash from the puzzle-piece menu.
+
+After editing files, click the reload icon on the Pixel Stash card. The size Chrome shows (several MB) includes `.git` and `docs/`; the release zip is much smaller.
 
 ## Capture shortcuts and menu
 
@@ -33,6 +40,8 @@ These are suggested defaults. If another extension already uses a combination, C
 The same three captures are in the right-click menu under **Pixel Stash**. If a shortcut or menu capture fails (for example on a `chrome://` page), the toolbar icon shows a red **!** and hovering it gives the reason.
 
 ## Editor shortcuts
+
+On Windows and Linux, use Ctrl wherever ⌘ appears.
 
 | Keys | Action |
 |---|---|
@@ -52,6 +61,14 @@ The same three captures are in the right-click menu under **Pixel Stash**. If a 
 | Click (Text) / double-click any text | New text / edit text |
 | Esc or click outside (while typing) | Finish text |
 
+## Options
+
+Gear icon in the popup, or **Details → Extension options** in `chrome://extensions`. Changes save as you make them.
+
+- **Folder inside Downloads** (default `PixelStash`) and whether to show Chrome's Save dialog each time
+- **Capture shortcuts:** shows the current keys, flags any Chrome left unassigned, and **Change…** opens `chrome://extensions/shortcuts`
+- Version number and **Send feedback** link
+
 ## Redaction
 
 Blur regions are **destructive in the saved PNG**: Pixelate averages each 10 px block (page pixels), and Solid paints black. A soft Gaussian blur is deliberately not offered because blurred text can sometimes be reconstructed. Regions stay movable until you save; the original capture in the extension's local storage is never modified and is purged after 24 h.
@@ -67,10 +84,29 @@ Blur regions are **destructive in the saved PNG**: Pixelate averages each 10 px 
 
 No step uses the network.
 
+## Check the privacy claim yourself
+
+1. In `chrome://extensions`, open Pixel Stash's **Details**. **Permissions** should list only "Manage your downloads", and **Site access** should say "This extension has no additional site access". (`activeTab`, `scripting`, `storage` and `contextMenus` don't trigger a warning, so Chrome doesn't list them.)
+2. Click **service worker** under "Inspect views" to open its DevTools, then open the **Network** tab.
+3. Do a capture, then open DevTools in the editor tab too (⌥⌘I) and watch its Network tab while you annotate, copy and save.
+4. Only `chrome-extension://`, `data:` and `blob:` entries should appear. Nothing goes to `http(s)://`.
+
+The one outbound link is **Send feedback** in Options. It opens a normal browser tab only when you click it.
+
+## Known limitations
+
+- **Pages Chrome protects** (`chrome://` pages, the Chrome Web Store, other extensions' pages) can't be captured. The popup, or the red **!** on the toolbar icon, says so.
+- **Full page on web apps that scroll an inner panel** (some admin dashboards, Gmail-style layouts) may come out as a single screen, because only the main page scroll is stitched.
+- **Very tall pages** are cut off at about 32,000 px (Chrome's canvas limit); the editor tells you.
+- **Infinite-scroll pages** are captured to the height measured when the capture started.
+- Tested on Chrome for macOS. Windows and Linux should work but haven't been checked.
+
 ## Layout
 
 ```
 manifest.json
+INSTALL.txt                install guide that ships in the release zip ({{VERSION}} filled in)
+scripts/package.sh         builds dist/pixel-stash-<version>.zip (see Releasing)
 icons/                     16/32/48/128 px toolbar + store icons
 src/background/            service worker (routes capture requests from popup, shortcuts, right-click menu)
 src/popup/                 toolbar popup (Visible Part, Selected Area, Full Page)
@@ -95,21 +131,31 @@ docs/icon-512.png          icon source
 
 Fabric was chosen over vanilla canvas and Konva in LAB-582. Upgrading is a deliberate change: replace the file, update this table, and re-test.
 
-## Status
+## Releasing
 
-| Ticket | Item | State |
-|---|---|---|
-| LAB-581 | Scaffold | done |
-| LAB-582 | Editor approach (Fabric.js) | decided |
-| LAB-583 | Capture visible part | done |
-| LAB-584 | Capture selected area | done |
-| LAB-585 | Capture full page | done |
-| LAB-586 | Editor shell | done |
-| LAB-587 | Crop | done |
-| LAB-588 | Box | done |
-| LAB-589 | Arrow | done |
-| LAB-590 | Text | done |
-| LAB-591 | Blur / redact | done |
-| LAB-592 | Save PNG + options | done |
-| LAB-594 | Copy to clipboard | done |
-| LAB-595 | Right-click menu + capture shortcuts | done |
+1. Bump `version` in `manifest.json`, add a Changelog entry below, and commit.
+2. Run `scripts/package.sh`. It refuses uncommitted changes, checks the Fabric.js hash against the table above, and writes `dist/pixel-stash-<version>.zip` (a single `pixel-stash/` folder with only `manifest.json`, `icons/`, `src/`, `vendor/` and `INSTALL.txt`). It prints the file count, size, SHA-256 and commit.
+3. Test the zip in a fresh Chrome profile: unzip, Load unpacked, capture, copy, save, open Options.
+4. Tag the commit (`git tag v<version>`) and send the zip.
+
+`dist/` is git-ignored. Rebuild from the tag if you need an old zip.
+
+## Changelog
+
+Planned and in-progress work is tracked in the [Linear project](https://linear.app/321enterprise/project/pixel-stash-chrome-extension-06b57ce0281b).
+
+### 0.2.0 (2026-10-29), first share with friends
+
+- **Copy to clipboard:** Copy button and ⌘C in the editor (LAB-594)
+- **Right-click menu and capture shortcuts:** ⇧⌘1 / ⇧⌘2 / ⇧⌘6, remappable in Chrome (LAB-595)
+- Big centered confirmation for Copy and Save; clearer extension description (LAB-643)
+- **Options:** saves as you change, capture shortcuts section, version and feedback link; fixed the dialog pulsing between two sizes (LAB-643)
+- Popup shows the current shortcut next to each capture mode (LAB-643)
+- Editor toolbar fits windows down to 720 px wide (LAB-594)
+- `INSTALL.txt` and `scripts/package.sh` for release zips (LAB-642)
+
+### 0.1.0 (2026-10-24), MVP
+
+- Capture the visible part, a selected area or the full page (LAB-583, LAB-584, LAB-585)
+- Editor: crop, box, arrow, text, blur/redact, undo/redo, zoom, color and stroke presets (LAB-586 to LAB-591; Fabric.js chosen in LAB-582)
+- Save PNG to `Downloads/PixelStash` with date and domain file names, plus an Options page (LAB-592)
