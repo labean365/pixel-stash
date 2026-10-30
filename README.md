@@ -77,10 +77,11 @@ src/popup/                 toolbar popup (Visible Part, Selected Area, Full Page
 src/content/area-select.js drag-to-select overlay, injected only when you pick Selected Area
 src/shared/capture-store.js  local IndexedDB store for captures (purged after 24 h)
 src/shared/save-settings.js  save folder + Save-as preference (shared with options page)
+src/shared/links.js        feedback + shortcuts URLs (opened only when clicked)
 src/editor/                annotation editor page (Fabric.js canvas, undo/redo, zoom, presets)
 src/editor/tools/          one module per tool: crop, box, arrow, text, blur
 src/editor/save.js         full-resolution PNG export + download
-src/options/               options page (save folder, Save-as dialog)
+src/options/               options page (save folder, Save-as dialog, shortcuts, feedback link; saves as you change)
 vendor/fabric.min.js       Fabric.js 7.4.0 UMD build, pinned (see below)
 docs/reference/            screenshots of FireShot / Awesome Screenshot for feature reference
 docs/icon-512.png          icon source

@@ -6,35 +6,47 @@
   <link rel="stylesheet" href="options.css">
 </head>
 <body>
-  <form id="form">
-    <section>
+  <section>
+    <header class="section-head">
       <h2>Saving</h2>
-
-      <label class="field" for="folder">
-        <span class="label">Folder inside Downloads</span>
-        <span class="input-row">
-          <span class="prefix">Downloads/</span>
-          <input id="folder" name="folder" type="text" autocomplete="off" spellcheck="false" placeholder="(Downloads itself)">
-        </span>
-        <span class="hint">Example file: <code id="example"></code></span>
-      </label>
-
-      <label class="check" for="saveAs">
-        <input id="saveAs" name="saveAs" type="checkbox">
-        <span>
-          <span class="label">Ask where to save each file</span>
-          <span class="hint">Shows Chrome's Save dialog, starting in the folder above.</span>
-        </span>
-      </label>
-    </section>
-
-    <footer>
       <span class="status" id="status" role="status" aria-live="polite"></span>
-      <button type="submit">Save options</button>
-    </footer>
-  </form>
+    </header>
 
-  <p class="privacy">Pixel Stash keeps everything on this computer: no accounts, no uploads, no tracking.</p>
+    <label class="field" for="folder">
+      <span class="label">Folder inside Downloads</span>
+      <span class="input-row">
+        <span class="prefix">Downloads/</span>
+        <input id="folder" name="folder" type="text" autocomplete="off" spellcheck="false" placeholder="(Downloads itself)">
+      </span>
+      <span class="hint">Files are named like <code id="example"></code></span>
+    </label>
+
+    <label class="check" for="saveAs">
+      <input id="saveAs" name="saveAs" type="checkbox">
+      <span>
+        <span class="label">Ask where to save each file</span>
+        <span class="hint">Shows Chrome's Save dialog, starting in the folder above.</span>
+      </span>
+    </label>
+  </section>
+
+  <section>
+    <header class="section-head">
+      <h2>Capture shortcuts</h2>
+      <button type="button" class="link" id="change-shortcuts">Change…</button>
+    </header>
+    <dl class="shortcuts" id="shortcuts">
+      <div><dt>Full page</dt><dd data-command="capture-fullpage">–</dd></div>
+      <div><dt>Visible part</dt><dd data-command="capture-visible">–</dd></div>
+      <div><dt>Selected area</dt><dd data-command="capture-area">–</dd></div>
+    </dl>
+    <p class="hint">Also on the right-click menu under Pixel Stash. If a shortcut shows “Not set”, another extension already uses it.</p>
+  </section>
+
+  <footer>
+    <p class="privacy">Everything stays on this computer: no accounts, no uploads, no tracking.</p>
+    <p class="about"><span id="version">Pixel Stash</span> · <a id="feedback" target="_blank" rel="noopener">Send feedback</a></p>
+  </footer>
 
   <script src="options.js" type="module"></script>
 </body>

@@ -527,12 +527,29 @@ function showMessage(text) {
 }
 
 let toastTimer;
+/** Small status line at the bottom of the window. */
 function toast(text) {
   const t = $('toast');
   t.textContent = text;
   t.hidden = false;
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => { t.hidden = true; }, 2200);
+}
+
+let confirmTimer;
+/** Big centered confirmation for Copy and Save, so it can't be missed. */
+function confirmDone(title, detail = '') {
+  $('toast').hidden = true;
+  const c = $('confirm');
+  $('confirm-title').textContent = title;
+  $('confirm-detail').textContent = detail;
+  $('confirm-detail').hidden = !detail;
+  c.hidden = false;
+  c.classList.remove('show');
+  void c.offsetWidth; // restart the animation on repeat copies
+  c.classList.add('show');
+  clearTimeout(confirmTimer);
+  confirmTimer = setTimeout(() => { c.hidden = true; c.classList.remove('show'); }, 1600);
 }
 
 function showSource(capture) {
@@ -569,7 +586,7 @@ async function save() {
     }
     history.markSaved();
     const shown = path.split(/[\\/]/).slice(-2).join('/');
-    toast(`Saved ${shown}`);
+    confirmDone('Saved', shown);
   } catch (err) {
     console.error(err);
     toast(`Couldn't save: ${err?.message || err}`);
@@ -591,7 +608,7 @@ async function copy() {
     await copyImage(ctx);
     // The image now lives in the clipboard, so closing the tab is safe.
     history.markSaved();
-    toast('Copied to clipboard');
+    confirmDone('Copied to clipboard', 'Paste it into Slack, email or a doc');
   } catch (err) {
     console.error(err);
     toast(`Couldn't copy: ${err?.message || err}`);

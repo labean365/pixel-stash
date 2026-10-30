@@ -11,6 +11,16 @@ for (const btn of buttons) {
   btn.addEventListener('click', () => capture(btn.dataset.mode));
 }
 
+// Show the current shortcut next to each mode (users can remap them in Chrome).
+const COMMAND_FOR_MODE = { visible: 'capture-visible', area: 'capture-area', fullpage: 'capture-fullpage' };
+chrome.commands.getAll().then((cmds) => {
+  const keys = Object.fromEntries(cmds.map((c) => [c.name, c.shortcut]));
+  for (const btn of buttons) {
+    const kbd = btn.querySelector('kbd');
+    if (kbd) kbd.textContent = keys[COMMAND_FOR_MODE[btn.dataset.mode]] || '';
+  }
+}).catch(() => {});
+
 async function capture(mode) {
   setBusy(true);
   if (mode === 'fullpage') {

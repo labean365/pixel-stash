@@ -5,6 +5,8 @@
   --line: #e2e2e8;
   --field: #f6f6f9;
   --accent: #5b46e5;
+  --ok: #1e8e3e;
+  --warn: #b06000;
   color-scheme: light dark;
 }
 @media (prefers-color-scheme: dark) {
@@ -15,23 +17,43 @@
     --line: #3a3a43;
     --field: #2a2a31;
     --accent: #8f7dff;
+    --ok: #5bd17f;
+    --warn: #f2b45a;
   }
 }
 
 * { box-sizing: border-box; }
 
+/* Chrome sizes the embedded options dialog to this page's content. With
+   always-visible scrollbars (macOS setting), a scrollbar changes the page's
+   width, which changes the wrap, which changes the height, and Chrome keeps
+   resizing: the dialog pulsed between 440x523 and 455x541. A fixed width and
+   no scrollbars give Chrome one stable size to measure. */
+html { overflow: hidden; }
+
 body {
   margin: 0;
-  padding: 16px 20px 12px;
-  min-width: 420px;
+  padding: 4px 20px 14px;
+  width: 440px;
   background: var(--bg);
   color: var(--fg);
   font: 13px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
 }
 
-h2 { margin: 0 0 12px; font-size: 14px; }
+section {
+  display: grid;
+  gap: 14px;
+  padding: 14px 0 18px;
+  border-bottom: 1px solid var(--line);
+}
 
-section { display: grid; gap: 16px; }
+.section-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+h2 { margin: 0; font-size: 14px; }
 
 .field, .check { display: grid; gap: 6px; }
 .check { grid-template-columns: auto 1fr; align-items: start; gap: 10px; cursor: pointer; }
@@ -39,8 +61,9 @@ section { display: grid; gap: 16px; }
 .check > span { display: grid; gap: 2px; }
 
 .label { font-weight: 600; }
-.hint { color: var(--muted); font-size: 12px; }
-code { font: 12px ui-monospace, SFMono-Regular, Menlo, monospace; }
+.hint { margin: 0; color: var(--muted); font-size: 12px; }
+code { font: 11.5px ui-monospace, SFMono-Regular, Menlo, monospace; white-space: nowrap; }
+#example { display: block; margin-top: 2px; } /* always on its own line, same on every machine */
 
 .input-row {
   display: flex;
@@ -63,30 +86,34 @@ code { font: 12px ui-monospace, SFMono-Regular, Menlo, monospace; }
   outline: none;
 }
 
-footer {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 12px;
-  margin-top: 20px;
-}
-.status { color: var(--muted); font-size: 12px; }
+.status { color: var(--ok); font-size: 12px; font-weight: 600; }
 
-button {
-  padding: 7px 14px;
+.shortcuts { display: grid; gap: 6px; margin: 0; }
+.shortcuts > div { display: flex; justify-content: space-between; align-items: center; }
+.shortcuts dt { color: var(--fg); }
+.shortcuts dd {
+  margin: 0;
+  min-width: 56px;
+  padding: 2px 8px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--field);
+  text-align: center;
+  font: 12px ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+.shortcuts dd.unset { color: var(--warn); font-family: inherit; }
+
+button.link, a {
+  padding: 0;
   border: 0;
-  border-radius: 8px;
-  background: var(--accent);
-  color: #fff;
+  background: none;
+  color: var(--accent);
   font: inherit;
   font-weight: 600;
+  text-decoration: none;
   cursor: pointer;
 }
+button.link:hover, a:hover { text-decoration: underline; }
 
-.privacy {
-  margin: 16px 0 0;
-  padding-top: 10px;
-  border-top: 1px solid var(--line);
-  color: var(--muted);
-  font-size: 11px;
-}
+footer { padding-top: 12px; display: grid; gap: 4px; }
+.privacy, .about { margin: 0; color: var(--muted); font-size: 11.5px; }
