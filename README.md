@@ -7,7 +7,7 @@ Private screenshot capture and markup for Chrome. Replaces FireShot and Awesome 
 ## Principles
 
 - **Local only.** No servers, accounts, analytics or network calls. Captures go straight to disk.
-- **Minimal permissions.** `activeTab`, `scripting`, `downloads`, `storage`. No "read and change all your data on all websites."
+- **Minimal permissions.** `activeTab`, `scripting`, `downloads`, `storage`, `contextMenus`. No "read and change all your data on all websites."
 - **Self-updated only.** Loaded unpacked, so nobody else can push an update.
 - **Strict CSP** on extension pages: scripts from the extension only, and `connect-src` limited to `'self'`, `data:` and `blob:`, so even a bug can't phone home.
 
@@ -19,6 +19,18 @@ Private screenshot capture and markup for Chrome. Replaces FireShot and Awesome 
 4. Pin Pixel Stash from the puzzle-piece menu.
 
 After editing files, click the reload icon on the Pixel Stash card in `chrome://extensions`.
+
+## Capture shortcuts and menu
+
+| Keys (Mac / Windows) | Capture |
+|---|---|
+| ⇧⌘1 / Ctrl+Shift+1 | Full page |
+| ⇧⌘2 / Ctrl+Shift+2 | Visible part |
+| ⇧⌘6 / Ctrl+Shift+6 | Selected area |
+
+These are suggested defaults. If another extension already uses a combination, Chrome leaves it unassigned. Change or set them at `chrome://extensions/shortcuts`.
+
+The same three captures are in the right-click menu under **Pixel Stash**. If a shortcut or menu capture fails (for example on a `chrome://` page), the toolbar icon shows a red **!** and hovering it gives the reason.
 
 ## Editor shortcuts
 
@@ -32,6 +44,7 @@ After editing files, click the reload icon on the Pixel Stash card in `chrome://
 | ⌘+ / ⌘− / ⌘0 / ⌘9 | Zoom in / out / actual size / fit |
 | ⌘ + scroll, or pinch | Zoom |
 | ⌘S | Save PNG |
+| ⌘C | Copy image to clipboard (paste into Slack, email, Linear) |
 | Shift while drawing a box | Square |
 | Shift while drawing/dragging an arrow end | Snap to 45° |
 | Enter / double-click (Crop) | Apply crop |
@@ -45,7 +58,7 @@ Blur regions are **destructive in the saved PNG**: Pixelate averages each 10 px 
 
 ## How a capture flows
 
-1. Popup asks the service worker to capture.
+1. The popup, a keyboard shortcut or the right-click menu asks the service worker to capture.
 2. The service worker calls `chrome.tabs.captureVisibleTab`, stores the PNG in the extension's own IndexedDB, and opens the editor tab next to the page.
    - **Selected Area** first injects an overlay (`src/content/area-select.js`) to drag a rectangle; the overlay removes itself, then the visible tab is captured and cropped.
    - **Full Page** scrolls the page one screen at a time, captures each screen (max 2 per second, Chrome's limit), and stitches them. Scrollbars and, after the first screen, fixed/sticky elements (headers, chat bubbles) are hidden so they don't repeat. Your scroll position is restored afterwards. Pages taller than ~32,000 px are cut off (Chrome's canvas limit) and the editor says so.
@@ -59,7 +72,7 @@ No step uses the network.
 ```
 manifest.json
 icons/                     16/32/48/128 px toolbar + store icons
-src/background/            service worker (routes capture requests)
+src/background/            service worker (routes capture requests from popup, shortcuts, right-click menu)
 src/popup/                 toolbar popup (Visible Part, Selected Area, Full Page)
 src/content/area-select.js drag-to-select overlay, injected only when you pick Selected Area
 src/shared/capture-store.js  local IndexedDB store for captures (purged after 24 h)
@@ -97,3 +110,5 @@ Fabric was chosen over vanilla canvas and Konva in LAB-582. Upgrading is a delib
 | LAB-590 | Text | done |
 | LAB-591 | Blur / redact | done |
 | LAB-592 | Save PNG + options | done |
+| LAB-594 | Copy to clipboard | done |
+| LAB-595 | Right-click menu + capture shortcuts | done |

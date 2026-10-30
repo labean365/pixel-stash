@@ -1,6 +1,6 @@
 // Pixel Stash service worker.
-// Receives capture requests from the popup and routes them to the right
-// capture mode:
+// Receives capture requests from the popup, keyboard shortcuts and the
+// right-click menu (LAB-595), and routes them to the right capture mode:
 //   visible  -> LAB-583
 //   area     -> LAB-584 (overlay in src/content/area-select.js)
 //   fullpage -> LAB-585 (scroll and stitch)
@@ -213,9 +213,9 @@ async function runInPage(tabId, func, args = []) {
   return res?.result;
 }
 
-async function setBadge(text) {
+async function setBadge(text, color = '#5b46e5') {
   try {
-    await chrome.action.setBadgeBackgroundColor({ color: '#5b46e5' });
+    await chrome.action.setBadgeBackgroundColor({ color });
     await chrome.action.setBadgeText({ text });
   } catch { /* not important */ }
 }
@@ -304,6 +304,70 @@ async function captureFullPage() {
     fullPageBusy = false;
   }
 }
+
+// ---------------------------------------------------------------------------
+// LAB-595: keyboard shortcuts and right-click menu.
+// Both grant activeTab for the current tab, same as clicking the toolbar icon,
+// so no extra host permissions are needed. Shortcuts are defaults only; users
+// can change or clear them at chrome://extensions/shortcuts.
+
+const MENU_ITEMS = [
+  { id: 'visible', title: 'Capture visible part' },
+  { id: 'area', title: 'Capture selected area' },
+  { id: 'fullpage', title: 'Capture full page' },
+];
+
+chrome.runtime.onInstalled.addListener(() => {
+  chrome.contextMenus.removeAll(() => {
+    // Chrome groups several items under a "Pixel Stash" submenu automatically.
+    for (const item of MENU_ITEMS) {
+      chrome.contextMenus.create({
+        id: item.id,
+        title: item.title,
+        contexts: ['page', 'frame', 'selection', 'link', 'image', 'video', 'editable'],
+      });
+    }
+  });
+});
+
+const DEFAULT_TITLE = 'Pixel Stash';
+let errorTimer;
+
+/** No popup is open for shortcuts and menu clicks, so show failures on the toolbar icon. */
+async function showIconError(reason) {
+  clearTimeout(errorTimer);
+  await setBadge('!', '#d93025');
+  try { await chrome.action.setTitle({ title: `${DEFAULT_TITLE}: ${reason}` }); } catch { /* ignore */ }
+  errorTimer = setTimeout(() => {
+    setBadge('');
+    chrome.action.setTitle({ title: DEFAULT_TITLE }).catch(() => {});
+  }, 5000);
+}
+
+async function runCapture(mode) {
+  if (!CAPTURE_MODES.includes(mode)) return;
+  try {
+    const res = await handlers[mode]({ mode });
+    if (res?.ok === false) await showIconError(res.reason || 'Capture failed');
+  } catch (err) {
+    await showIconError(friendlyError(err));
+  }
+}
+
+const COMMAND_MODES = {
+  'capture-visible': 'visible',
+  'capture-area': 'area',
+  'capture-fullpage': 'fullpage',
+};
+
+chrome.commands.onCommand.addListener((command) => {
+  const mode = COMMAND_MODES[command];
+  if (mode) runCapture(mode);
+});
+
+chrome.contextMenus.onClicked.addListener((info) => {
+  runCapture(String(info.menuItemId));
+});
 
 // ---------------------------------------------------------------------------
 
