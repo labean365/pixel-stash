@@ -3,7 +3,7 @@
 // right-click menu (LAB-595), and routes them to the right capture mode:
 //   visible  -> LAB-583
 //   area     -> LAB-584 (overlay in src/content/area-select.js)
-//   fullpage -> LAB-585 (scroll and stitch)
+//   fullpage -> LAB-585 (scroll and stitch); inner panels like Gmail -> LAB-647
 //
 // Privacy rule: this file must never call fetch() or open network
 // connections. Captures go into the extension's own IndexedDB and are
@@ -202,10 +202,125 @@ function pageRestore(prev) {
     el.style.removeProperty('visibility');
     if (v) el.style.visibility = v;
     el.removeAttribute('data-pixelstash-hidden');
+    el.removeAttribute('data-pixelstash-bottom');
   }
   document.getElementById('pixelstash-capture-style')?.remove();
   document.documentElement.style.scrollBehavior = prev.behavior;
   window.scrollTo(prev.x, prev.y);
+}
+
+// LAB-647: web apps like Gmail don't scroll the page; they scroll an inner
+// panel. These find that panel and scroll it instead of the window.
+
+/**
+ * Find the biggest visible element that scrolls vertically, mark it, hide its
+ * scrollbar and return its content box (CSS px, viewport coordinates).
+ * Returns null when nothing on screen is a worthwhile scroller.
+ */
+function scrollerFind(pageExtra) {
+  const vw = window.innerWidth;
+  const vh = window.innerHeight;
+  let best = null;
+  let bestArea = 0;
+  for (const el of document.querySelectorAll('body *')) {
+    if (el.scrollHeight <= el.clientHeight + 1 || el.clientHeight < 100) continue;
+    const oy = getComputedStyle(el).overflowY;
+    if (oy !== 'auto' && oy !== 'scroll' && oy !== 'overlay') continue;
+    const r = el.getBoundingClientRect();
+    const w = Math.min(r.right, vw) - Math.max(r.left, 0);
+    const h = Math.min(r.bottom, vh) - Math.max(r.top, 0);
+    if (w <= 0 || h <= 0) continue;
+    const area = w * h;
+    if (area > bestArea) { best = el; bestArea = area; }
+  }
+  if (!best) return null;
+  const extra = best.scrollHeight - best.clientHeight;
+  // Must cover a real share of the screen, and scroll further than the page does.
+  if (bestArea < vw * vh * 0.2 || extra <= pageExtra) return null;
+
+  best.setAttribute('data-pixelstash-scroller', '');
+  const style = document.createElement('style');
+  style.id = 'pixelstash-scroller-style';
+  style.textContent =
+    '[data-pixelstash-scroller]{scrollbar-width:none!important;scroll-behavior:auto!important}' +
+    '[data-pixelstash-scroller]::-webkit-scrollbar{display:none!important}';
+  document.documentElement.append(style);
+  void best.offsetWidth; // apply before measuring
+
+  const r = best.getBoundingClientRect();
+  const x = Math.max(0, r.left + best.clientLeft);
+  const y = Math.max(0, r.top + best.clientTop);
+  return {
+    prevTop: best.scrollTop,
+    rect: {
+      x,
+      y,
+      width: Math.min(best.clientWidth, vw - x),
+      height: Math.min(best.clientHeight, vh - y),
+    },
+    fullHeight: best.scrollHeight,
+  };
+}
+
+function scrollerScrollTo(top) {
+  const el = document.querySelector('[data-pixelstash-scroller]');
+  if (!el) return null;
+  el.scrollTop = top;
+  return el.scrollTop;
+}
+
+/**
+ * Hide sticky/fixed things that sit over the panel so they appear only once.
+ *   part 'bottom' (before the first tile): ones in the lower half of the panel,
+ *     like Gmail's Reply / Forward bar, which would otherwise cover content in
+ *     the middle of the image. Sticky ones come back for the last tile, where
+ *     they sit in their natural place at the end.
+ *   part 'rest' (after the first tile): everything else, e.g. the subject bar
+ *     and toolbar, which stay in the first tile only.
+ * Never hides the panel itself or anything that contains it.
+ */
+function scrollerHideFixed(part) {
+  const sc = document.querySelector('[data-pixelstash-scroller]');
+  if (!sc) return 0;
+  const box = sc.getBoundingClientRect();
+  const mid = box.top + box.height / 2;
+  let n = 0;
+  for (const el of document.querySelectorAll('body *')) {
+    if (el === sc || el.contains(sc)) continue;
+    const pos = getComputedStyle(el).position;
+    if (pos !== 'fixed' && pos !== 'sticky') continue;
+    if (el.style.visibility === 'hidden' || el.hasAttribute('data-pixelstash-hidden')) continue;
+    const r = el.getBoundingClientRect();
+    if (r.width === 0 || r.height === 0) continue;
+    if (r.right <= box.left || r.left >= box.right || r.bottom <= box.top || r.top >= box.bottom) continue;
+    const inBottom = (r.top + r.bottom) / 2 > mid;
+    if (part === 'bottom' && !inBottom) continue;
+    el.setAttribute('data-pixelstash-hidden', el.style.visibility || '');
+    if (part === 'bottom') el.setAttribute('data-pixelstash-bottom', pos);
+    el.style.setProperty('visibility', 'hidden', 'important');
+    n++;
+  }
+  return n;
+}
+
+/** Before the last tile: bring back sticky footers hidden by scrollerHideFixed('bottom'). */
+function scrollerShowBottom() {
+  for (const el of document.querySelectorAll('[data-pixelstash-bottom="sticky"]')) {
+    const v = el.getAttribute('data-pixelstash-hidden');
+    el.style.removeProperty('visibility');
+    if (v) el.style.visibility = v;
+    el.removeAttribute('data-pixelstash-hidden');
+    el.removeAttribute('data-pixelstash-bottom');
+  }
+}
+
+function scrollerRestore(prevTop) {
+  const el = document.querySelector('[data-pixelstash-scroller]');
+  document.getElementById('pixelstash-scroller-style')?.remove();
+  if (el) {
+    el.removeAttribute('data-pixelstash-scroller');
+    el.scrollTop = prevTop;
+  }
 }
 
 async function runInPage(tabId, func, args = []) {
@@ -218,6 +333,91 @@ async function setBadge(text, color = '#5b46e5') {
     await chrome.action.setBadgeBackgroundColor({ color });
     await chrome.action.setBadgeText({ text });
   } catch { /* not important */ }
+}
+
+/**
+ * LAB-647: scroll and stitch an inner panel, keeping the page around it.
+ * The output is the first screen with the panel stretched to its full height:
+ * the app's header stays on top, the panel shows its whole content (e.g. the
+ * full email thread), and the strips beside it (Gmail's sidebar) are extended
+ * downwards from their bottom row so the frame looks continuous. Anything
+ * below the panel is moved to the bottom. Easy to crop down to the panel.
+ * Caller restores the page and the panel.
+ */
+async function captureScroller(tab, page, scroller) {
+  const { rect } = scroller;
+  const vw = page.width;
+  const vh = page.height;
+  let panelH = scroller.fullHeight; // CSS px of panel content to stitch
+  let truncated = false;
+  let canvas = null;
+  let ctx2d = null;
+  let first = null; // first screen, used for the frame
+  let scale = 1;
+  let px = null; // panel rect in device px
+  let top = 0;
+  let tile = 0;
+
+  while (true) {
+    const active = await getActiveTab();
+    if (active?.id !== tab.id) throw new Error('Capture stopped: the tab was switched.');
+
+    const actualTop = await runInPage(tab.id, scrollerScrollTo, [top]);
+    if (actualTop === null) throw new Error('The scrolling panel disappeared during capture.');
+    if (tile === 0) await runInPage(tab.id, scrollerHideFixed, ['bottom']);
+    else if (actualTop + rect.height >= panelH - 1) await runInPage(tab.id, scrollerShowBottom);
+    await sleep(tile === 0 ? 120 : 250);
+    const dataUrl = await grab(tab.windowId);
+    const bmp = await createImageBitmap(dataUrlToBlob(dataUrl));
+
+    if (!canvas) {
+      scale = bmp.width / vw;
+      px = {
+        x: Math.round(rect.x * scale),
+        y: Math.round(rect.y * scale),
+        w: Math.round(rect.width * scale),
+        h: Math.min(Math.round(rect.height * scale), bmp.height - Math.round(rect.y * scale)),
+      };
+      // Total CSS height = screen + extra panel content.
+      const maxCssH = Math.floor(Math.min(MAX_CANVAS_SIDE, MAX_CANVAS_AREA / bmp.width) / scale);
+      if (vh + panelH - rect.height > maxCssH) {
+        panelH = maxCssH - vh + rect.height;
+        truncated = true;
+      }
+      canvas = new OffscreenCanvas(bmp.width, Math.round((vh + panelH - rect.height) * scale));
+      ctx2d = canvas.getContext('2d');
+      first = bmp;
+      const extra = canvas.height - bmp.height; // device px the panel grows by
+      const below = px.y + px.h; // device px row where the panel ends on screen
+      // Above the panel, full width, as on screen.
+      ctx2d.drawImage(bmp, 0, 0, bmp.width, below, 0, 0, bmp.width, below);
+      // Below the panel (status bars etc.), moved to the bottom.
+      if (bmp.height > below) {
+        ctx2d.drawImage(bmp, 0, below, bmp.width, bmp.height - below, 0, below + extra, bmp.width, bmp.height - below);
+      }
+      // Beside the panel: stretch the strips' last row down to fill the extra height.
+      const row = below - 1;
+      if (px.x > 0) ctx2d.drawImage(bmp, 0, row, px.x, 1, 0, below, px.x, extra);
+      const rx = px.x + px.w;
+      if (rx < bmp.width) ctx2d.drawImage(bmp, rx, row, bmp.width - rx, 1, rx, below, bmp.width - rx, extra);
+    }
+    // Panel content at its place in the frame.
+    ctx2d.drawImage(bmp, px.x, px.y, px.w, px.h, px.x, px.y + Math.round(actualTop * scale), px.w, px.h);
+    if (bmp !== first) bmp.close();
+
+    if (tile === 0) await runInPage(tab.id, scrollerHideFixed, ['rest']);
+    tile++;
+    setBadge(`${Math.min(99, Math.round(((actualTop + rect.height) / panelH) * 100))}%`);
+
+    if (actualTop + rect.height >= panelH - 1) break;
+    const next = actualTop + rect.height;
+    if (next <= actualTop) break;
+    top = next;
+  }
+
+  first?.close();
+  const blob = await canvas.convertToBlob({ type: 'image/png' });
+  return storeAndOpen(tab, blob, 'fullpage', { viewportWidth: vw, truncated });
 }
 
 let fullPageBusy = false;
@@ -241,7 +441,19 @@ async function captureFullPage() {
     const { width: vw, height: vh } = page;
     let fullH = page.fullHeight;
 
-    // Single-screen page (or the page scrolls an inner container): one tile.
+    // The page itself doesn't scroll (much): look for an inner panel that does (LAB-647).
+    if (fullH - vh < vh * 0.5) {
+      const scroller = await runInPage(tab.id, scrollerFind, [Math.max(0, fullH - vh)]);
+      if (scroller) {
+        try {
+          return await captureScroller(tab, page, scroller);
+        } finally {
+          await runInPage(tab.id, scrollerRestore, [scroller.prevTop]).catch(() => {});
+        }
+      }
+    }
+
+    // Single-screen page with nothing scrollable inside: one tile.
     if (fullH <= vh + 1) {
       await runInPage(tab.id, pageRestore, [page.prev]);
       page = null;

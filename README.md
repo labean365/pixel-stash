@@ -97,7 +97,7 @@ The one outbound link is **Send feedback** in Options. It opens a normal browser
 ## Known limitations
 
 - **Pages Chrome protects** (`chrome://` pages, the Chrome Web Store, other extensions' pages) can't be captured. The popup, or the red **!** on the toolbar icon, says so.
-- **Full page on web apps that scroll an inner panel** (some admin dashboards, Gmail-style layouts) may come out as a single screen, because only the main page scroll is stitched.
+- **Full page on web apps that scroll an inner panel** (Gmail, some admin dashboards): Pixel Stash finds the biggest scrolling panel on screen and stitches that instead, so you get the panel's whole content (for example the full email thread) inside the page around it: the app's header stays on top and the sidebar is extended down the side. Crop it in the editor if you only want the panel. Panels inside iframes aren't handled yet.
 - **Very tall pages** are cut off at about 32,000 px (Chrome's canvas limit); the editor tells you.
 - **Infinite-scroll pages** are captured to the height measured when the capture started.
 - Tested on Chrome for macOS. Windows and Linux should work but haven't been checked.
