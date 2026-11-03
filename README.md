@@ -4,7 +4,7 @@ Private screenshot capture and markup for Chrome. Capture the visible part, a se
 
 Built to replace FireShot and Awesome Screenshot, and shared with friends as a load-unpacked zip (no Web Store, no auto-update).
 
-- **Version:** 0.2.0 (see [Changelog](#changelog))
+- **Version:** 0.3.0 (see [Changelog](#changelog))
 - **Project page:** [321enterprise.com/work/pixel-stash](https://321enterprise.com/work/pixel-stash/) · **Feedback:** [#feedback](https://321enterprise.com/work/pixel-stash/#feedback)
 
 ## Principles
@@ -143,6 +143,10 @@ Fabric was chosen over vanilla canvas and Konva in LAB-582. Upgrading is a delib
 `dist/` is git-ignored. Rebuild from the tag if you need an old zip.
 
 ## Changelog
+
+### 0.3.0 (2026-11-02)
+
+- **Full page on Gmail and other web apps that scroll an inner panel:** Pixel Stash finds the scrolling panel and stitches all of it, keeping the page around it (header on top, sidebar down the side). Sticky headers appear once at the top, and sticky footers like Gmail's Reply bar appear once at the end (LAB-647)
 
 ### 0.2.0 (2026-10-29), first share with friends
 
