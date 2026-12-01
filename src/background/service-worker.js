@@ -24,6 +24,8 @@ const CAPTURE_INTERVAL_MS = 550;
 // Chrome's canvas limit is 32,767 px per side; stay just under it.
 const MAX_CANVAS_SIDE = 32_000;
 const MAX_CANVAS_AREA = 250_000_000;
+// Safety net for full-page loops: never take more tiles than this.
+const MAX_TILES = 300;
 
 const handlers = {
   visible: captureVisible,
@@ -323,6 +325,23 @@ function scrollerRestore(prevTop) {
   }
 }
 
+/**
+ * LAB-720: cut device-px rows [start, end) out of a canvas. Used when a page or
+ * panel ends up shorter than first measured, so the image has no blank band.
+ */
+function removeRows(canvas, start, end) {
+  start = Math.max(0, Math.round(start));
+  end = Math.min(canvas.height, Math.round(end));
+  if (end <= start) return canvas;
+  const out = new OffscreenCanvas(canvas.width, canvas.height - (end - start));
+  const ctx = out.getContext('2d');
+  if (start > 0) ctx.drawImage(canvas, 0, 0, canvas.width, start, 0, 0, canvas.width, start);
+  if (end < canvas.height) {
+    ctx.drawImage(canvas, 0, end, canvas.width, canvas.height - end, 0, start, canvas.width, canvas.height - end);
+  }
+  return out;
+}
+
 async function runInPage(tabId, func, args = []) {
   const [res] = await chrome.scripting.executeScript({ target: { tabId }, func, args });
   return res?.result;
@@ -357,6 +376,8 @@ async function captureScroller(tab, page, scroller) {
   let px = null; // panel rect in device px
   let top = 0;
   let tile = 0;
+  let lastTop = -Infinity;
+  let covered = panelH; // CSS px of panel content actually captured
 
   while (true) {
     const active = await getActiveTab();
@@ -364,6 +385,12 @@ async function captureScroller(tab, page, scroller) {
 
     const actualTop = await runInPage(tab.id, scrollerScrollTo, [top]);
     if (actualTop === null) throw new Error('The scrolling panel disappeared during capture.');
+    // LAB-720: the panel got shorter than measured and won't scroll further. Stop
+    // here instead of retrying the same position forever (the "stuck at 97%" hang).
+    if (actualTop <= lastTop + 0.5) {
+      covered = Math.min(panelH, lastTop + rect.height);
+      break;
+    }
     if (tile === 0) await runInPage(tab.id, scrollerHideFixed, ['bottom']);
     else if (actualTop + rect.height >= panelH - 1) await runInPage(tab.id, scrollerShowBottom);
     await sleep(tile === 0 ? 120 : 250);
@@ -407,15 +434,23 @@ async function captureScroller(tab, page, scroller) {
 
     if (tile === 0) await runInPage(tab.id, scrollerHideFixed, ['rest']);
     tile++;
+    lastTop = actualTop;
     setBadge(`${Math.min(99, Math.round(((actualTop + rect.height) / panelH) * 100))}%`);
 
     if (actualTop + rect.height >= panelH - 1) break;
-    const next = actualTop + rect.height;
-    if (next <= actualTop) break;
-    top = next;
+    if (tile >= MAX_TILES) {
+      covered = actualTop + rect.height;
+      truncated = true;
+      break;
+    }
+    top = actualTop + rect.height;
   }
 
   first?.close();
+  if (covered < panelH) {
+    // Drop the unfilled part of the panel; whatever sat below it moves up.
+    canvas = removeRows(canvas, px.y + covered * scale, px.y + panelH * scale);
+  }
   const blob = await canvas.convertToBlob({ type: 'image/png' });
   return storeAndOpen(tab, blob, 'fullpage', { viewportWidth: vw, truncated });
 }
@@ -465,6 +500,8 @@ async function captureFullPage() {
     let scale = 1;
     let y = 0;
     let tile = 0;
+    let lastY = -Infinity;
+    let endH = fullH; // CSS px actually captured
 
     while (true) {
       // Stop if the user switched tabs; captureVisibleTab would grab the wrong one.
@@ -472,6 +509,13 @@ async function captureFullPage() {
       if (active?.id !== tab.id) throw new Error('Capture stopped: the tab was switched.');
 
       const actualY = await runInPage(tab.id, pageScrollTo, [y]);
+      // LAB-720: the page got shorter than first measured (content collapsed,
+      // a banner closed) and won't scroll any further. Stop instead of retrying
+      // the same position forever, which froze the badge at 97-99%.
+      if (actualY <= lastY + 0.5) {
+        endH = Math.min(fullH, lastY + vh);
+        break;
+      }
       await sleep(tile === 0 ? 120 : 250); // let lazy images and scroll effects settle
       const dataUrl = await grab(tab.windowId);
       const bmp = await createImageBitmap(dataUrlToBlob(dataUrl));
@@ -494,15 +538,22 @@ async function captureFullPage() {
         await runInPage(tab.id, pageHideFixed);
       }
       tile++;
+      lastY = actualY;
       setBadge(`${Math.min(99, Math.round(((actualY + vh) / fullH) * 100))}%`);
 
       if (actualY + vh >= fullH - 1) break;
-      const next = actualY + vh;
-      if (next <= actualY) break; // page refused to scroll further
-      y = next;
+      if (tile >= MAX_TILES) {
+        endH = actualY + vh;
+        truncated = true;
+        break;
+      }
+      y = actualY + vh;
 
       // Pages that grow while scrolling (infinite scroll) are capped to the first measurement.
     }
+
+    // Trim the blank band left when the page shrank during capture.
+    if (endH < fullH) canvas = removeRows(canvas, endH * scale, canvas.height);
 
     const blob = await canvas.convertToBlob({ type: 'image/png' });
     await runInPage(tab.id, pageRestore, [page.prev]).catch(() => {});
