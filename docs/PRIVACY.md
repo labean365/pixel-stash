@@ -18,6 +18,8 @@ or new stored data, update this file in the same commit.
 
 Pixel Stash does not collect, transmit, sell or share any of your data. Your screenshots and settings stay on your computer, and the extension never sends anything over the internet.
 
+The source code is public at [github.com/labean365/pixel-stash](https://github.com/labean365/pixel-stash), so you can check these statements yourself.
+
 ## Who makes Pixel Stash
 
 Pixel Stash is a free Chrome extension published by **321Enterprise** ("we", "us"), the web studio of L.A. Bean. It has no accounts, ads or paid features.
