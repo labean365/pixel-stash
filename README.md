@@ -2,7 +2,7 @@
 
 Private screenshot capture and markup for Chrome. Capture the visible part, a selected area or the full page, then crop, box, arrow, label and redact it. Copy it or save a PNG. Nothing leaves your computer.
 
-Built to replace FireShot and Awesome Screenshot, and shared with friends as a load-unpacked zip (no Web Store, no auto-update).
+Built as a private alternative to popular screenshot extensions that aren't privacy-focused. It's distributed as a release zip that you load unpacked, so there are no automatic updates.
 
 - **Version:** 0.3.1 (see [Changelog](#changelog))
 - **Project page:** [321enterprise.com/work/pixel-stash](https://321enterprise.com/work/pixel-stash/) · **Feedback:** [#feedback](https://321enterprise.com/work/pixel-stash/#feedback)
@@ -11,12 +11,12 @@ Built to replace FireShot and Awesome Screenshot, and shared with friends as a l
 
 - **Local only.** No servers, accounts, analytics or network calls. Captures go straight to disk.
 - **Minimal permissions.** `activeTab`, `scripting`, `downloads`, `storage`, `contextMenus`. No "read and change all your data on all websites."
-- **Self-updated only.** Loaded unpacked, so nobody else can push an update.
+- **No surprise updates.** Loaded unpacked, so nobody else can push an update. You decide when to install a new version.
 - **Strict CSP** on extension pages: scripts from the extension only, and `connect-src` limited to `'self'`, `data:` and `blob:`, so even a bug can't phone home.
 
 ## Install
 
-**From a release zip (friends):** unzip `pixel-stash-<version>.zip`, move the `pixel-stash` folder somewhere permanent, then follow `INSTALL.txt` inside it. Chrome runs the extension from that folder, so moving or deleting it turns the extension off and resets its settings.
+**From a release zip:** unzip `pixel-stash-<version>.zip`, move the `pixel-stash` folder somewhere permanent, then follow `INSTALL.txt` inside it. Chrome runs the extension from that folder, so moving or deleting it turns the extension off and resets its settings.
 
 **From this repo (development):**
 
@@ -121,7 +121,8 @@ src/editor/tools/          one module per tool: crop, box, arrow, text, blur
 src/editor/save.js         full-resolution PNG export + download
 src/options/               options page (save folder, Save-as dialog, shortcuts, feedback link; saves as you change)
 vendor/fabric.min.js       Fabric.js 7.4.0 UMD build, pinned (see below)
-docs/reference/            screenshots of FireShot / Awesome Screenshot for feature reference
+docs/PRIVACY.md            privacy policy (source for the page on 321enterprise.com)
+docs/store/                Chrome Web Store listing text and images
 docs/icon-512.png          icon source
 ```
 
@@ -138,7 +139,7 @@ Fabric was chosen over vanilla canvas and Konva in LAB-582. Upgrading is a delib
 1. Bump `version` in `manifest.json`, add a Changelog entry below, and commit.
 2. Run `scripts/package.sh`. It refuses uncommitted changes, checks the Fabric.js hash against the table above, and writes `dist/pixel-stash-<version>.zip` (a single `pixel-stash/` folder with only `manifest.json`, `icons/`, `src/`, `vendor/` and `INSTALL.txt`). It prints the file count, size, SHA-256 and commit.
 3. Test the zip in a fresh Chrome profile: unzip, Load unpacked, capture, copy, save, open Options.
-4. Tag the commit (`git tag v<version>`) and send the zip.
+4. Tag the commit (`git tag v<version>`) and share the zip.
 
 `dist/` is git-ignored. Rebuild from the tag if you need an old zip.
 
@@ -152,7 +153,7 @@ Fabric was chosen over vanilla canvas and Konva in LAB-582. Upgrading is a delib
 
 - **Full page on Gmail and other web apps that scroll an inner panel:** Pixel Stash finds the scrolling panel and stitches all of it, keeping the page around it (header on top, sidebar down the side). Sticky headers appear once at the top, and sticky footers like Gmail's Reply bar appear once at the end (LAB-647)
 
-### 0.2.0 (2026-10-29), first share with friends
+### 0.2.0 (2026-10-29), first shared release
 
 - **Copy to clipboard:** Copy button and ⌘C in the editor (LAB-594)
 - **Right-click menu and capture shortcuts:** ⇧⌘1 / ⇧⌘2 / ⇧⌘6, remappable in Chrome (LAB-595)

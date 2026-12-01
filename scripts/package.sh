@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Build the zip we hand to friends (LAB-642):
+# Build the release zip (LAB-642):
 #   dist/pixel-stash-<version>.zip  ->  pixel-stash/{manifest.json, icons, src, vendor, INSTALL.txt}
 # Only extension files go in. No .git, docs, Claude outputs or .DS_Store.
 set -euo pipefail
