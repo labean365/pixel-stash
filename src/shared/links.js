@@ -5,7 +5,7 @@ const FEEDBACK_PAGE = 'https://321enterprise.com/work/pixel-stash/';
 
 /**
  * Feedback page on the website, tagged with the installed version and where
- * the click came from, e.g. /work/pixel-stash/?v=0.3.0&src=extension#feedback.
+ * the click came from, e.g. /work/pixel-stash/?v=0.3.1&src=extension#feedback.
  * One stable page, so the destination (email now, a form later) can change
  * without a new build.
  */

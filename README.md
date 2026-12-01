@@ -4,7 +4,7 @@ Private screenshot capture and markup for Chrome. Capture the visible part, a se
 
 Built to replace FireShot and Awesome Screenshot, and shared with friends as a load-unpacked zip (no Web Store, no auto-update).
 
-- **Version:** 0.3.0 (see [Changelog](#changelog))
+- **Version:** 0.3.1 (see [Changelog](#changelog))
 - **Project page:** [321enterprise.com/work/pixel-stash](https://321enterprise.com/work/pixel-stash/) · **Feedback:** [#feedback](https://321enterprise.com/work/pixel-stash/#feedback)
 
 ## Principles
@@ -143,6 +143,10 @@ Fabric was chosen over vanilla canvas and Konva in LAB-582. Upgrading is a delib
 `dist/` is git-ignored. Rebuild from the tag if you need an old zip.
 
 ## Changelog
+
+### 0.3.1 (2026-11-30)
+
+- **Full page no longer gets stuck at 97–99%:** when a page or panel gets shorter during capture (content collapsing after load), the capture now stops at the real bottom and trims the image to fit, instead of retrying forever. Applies to normal pages and to inner panels like Gmail. Also added a safety limit on the number of screens per capture (LAB-720)
 
 ### 0.3.0 (2026-11-02)
 
