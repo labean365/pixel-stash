@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Build the release zip (LAB-642):
-#   dist/pixel-stash-<version>.zip  ->  pixel-stash/{manifest.json, icons, src, vendor, INSTALL.txt}
+#   dist/pixel-stash-<version>.zip  ->  pixel-stash/{manifest.json, icons, src, vendor, INSTALL.txt, LICENSE}
 # Only extension files go in. No .git, docs, Claude outputs or .DS_Store.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -9,7 +9,7 @@ version=$(sed -n 's/.*"version": *"\([^"]*\)".*/\1/p' manifest.json | head -1)
 [ -n "$version" ] || { echo "Couldn't read version from manifest.json" >&2; exit 1; }
 
 # Refuse to package uncommitted changes, so every zip matches a commit.
-if [ "${ALLOW_DIRTY:-0}" != 1 ] && [ -n "$(git status --porcelain -- manifest.json icons src vendor INSTALL.txt)" ]; then
+if [ "${ALLOW_DIRTY:-0}" != 1 ] && [ -n "$(git status --porcelain -- manifest.json icons src vendor INSTALL.txt LICENSE)" ]; then
   echo "Uncommitted changes in extension files. Commit first (or ALLOW_DIRTY=1 for a test build)." >&2
   exit 1
 fi
@@ -23,7 +23,7 @@ out="dist/pixel-stash-$version.zip"
 stage=$(mktemp -d)
 trap 'rm -rf "$stage"' EXIT
 mkdir -p "$stage/pixel-stash" dist
-cp -R manifest.json icons src vendor "$stage/pixel-stash/"
+cp -R manifest.json icons src vendor LICENSE "$stage/pixel-stash/"
 sed "s/{{VERSION}}/$version/" INSTALL.txt > "$stage/pixel-stash/INSTALL.txt"
 find "$stage" -name '.DS_Store' -delete
 

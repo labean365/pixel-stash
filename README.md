@@ -5,6 +5,7 @@ Private screenshot capture and markup for Chrome. Capture the visible part, a se
 Built as a private alternative to popular screenshot extensions that aren't privacy-focused. It's distributed as a release zip that you load unpacked, so there are no automatic updates.
 
 - **Version:** 0.3.1 (see [Changelog](#changelog))
+- **License:** [MIT](LICENSE). Fabric.js is also MIT (see [Vendored dependencies](#vendored-dependencies))
 - **Project page:** [321enterprise.com/work/pixel-stash](https://321enterprise.com/work/pixel-stash/) · **Feedback:** [#feedback](https://321enterprise.com/work/pixel-stash/#feedback)
 
 ## Principles
@@ -106,6 +107,7 @@ The one outbound link is **Send feedback** in Options. It opens a normal browser
 
 ```
 manifest.json
+LICENSE                    MIT license (also ships in the release zip)
 INSTALL.txt                install guide that ships in the release zip ({{VERSION}} filled in)
 scripts/package.sh         builds dist/pixel-stash-<version>.zip (see Releasing)
 icons/                     16/32/48/128 px toolbar + store icons
@@ -137,7 +139,7 @@ Fabric was chosen over vanilla canvas and Konva in LAB-582. Upgrading is a delib
 ## Releasing
 
 1. Bump `version` in `manifest.json`, add a Changelog entry below, and commit.
-2. Run `scripts/package.sh`. It refuses uncommitted changes, checks the Fabric.js hash against the table above, and writes `dist/pixel-stash-<version>.zip` (a single `pixel-stash/` folder with only `manifest.json`, `icons/`, `src/`, `vendor/` and `INSTALL.txt`). It prints the file count, size, SHA-256 and commit.
+2. Run `scripts/package.sh`. It refuses uncommitted changes, checks the Fabric.js hash against the table above, and writes `dist/pixel-stash-<version>.zip` (a single `pixel-stash/` folder with only `manifest.json`, `icons/`, `src/`, `vendor/`, `INSTALL.txt` and `LICENSE`). It prints the file count, size, SHA-256 and commit.
 3. Test the zip in a fresh Chrome profile: unzip, Load unpacked, capture, copy, save, open Options.
 4. Tag the commit (`git tag v<version>`) and share the zip.
 
